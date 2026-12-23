@@ -9,7 +9,12 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "db:verify": "node scripts/verify-neon.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1196.0",
@@ -28,8 +33,6 @@
     "@radix-ui/react-switch": "^1.4.6",
     "@radix-ui/react-tabs": "^1.2.6",
     "@radix-ui/react-tooltip": "^1.5.1",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.121.0",
     "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

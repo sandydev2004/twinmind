@@ -32,7 +32,7 @@ const TWINMIND_PRODUCT_CHUNKS: RetrievedChunk[] = [
     source_url: "https://twinmind.ai/#features",
     similarity: 0.9,
     content:
-      "Security features include Supabase Row Level Security (RLS) for strict tenant isolation, SSRF protection blocking localhost, private IP ranges, and cloud metadata endpoints, redirect DNS validation, rate limiting, domain ownership verification before full crawling, CSV formula injection protection, and consent-first lead collection. API keys are never exposed in frontend code.",
+      "Security features include Neon PostgreSQL with strict user- and organization-level data isolation, Neon Managed Better Auth, SSRF protection blocking localhost, private IP ranges, and cloud metadata endpoints, redirect DNS validation, rate limiting, domain ownership verification before full crawling, CSV formula injection protection, and consent-first lead collection. API keys are never exposed in frontend code.",
   },
   {
     id: "tm-languages",

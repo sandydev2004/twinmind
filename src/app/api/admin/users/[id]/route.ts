@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { adminLogs, profiles } from "@/db";
 import { requireAdmin } from "@/lib/security/auth-guard";
-import { createAdminClient } from "@/lib/supabase/server";
 import { adminUpdateUserSchema } from "@/lib/validation/schemas";
-import { isSupabaseAdminConfigured } from "@/lib/env";
+import { mapProfile } from "@/lib/db/mappers";
 
 export async function PATCH(
   request: Request,
@@ -10,10 +11,6 @@ export async function PATCH(
 ) {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
-
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json({ error: "Admin client not configured." }, { status: 503 });
-  }
 
   const { id } = await context.params;
   if (id === auth.ctx.userId) {
@@ -29,26 +26,30 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid user update payload." }, { status: 400 });
   }
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("profiles")
-    .update(parsed.data)
-    .eq("id", id)
-    .select("*")
-    .single();
+  const [updated] = await auth.ctx.db
+    .update(profiles)
+    .set({
+      ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
+      ...(parsed.data.is_suspended !== undefined
+        ? { isSuspended: parsed.data.is_suspended }
+        : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.id, id))
+    .returning();
 
-  if (error || !data) {
+  if (!updated) {
     return NextResponse.json({ error: "User not found." }, { status: 404 });
   }
 
-  await admin.from("admin_logs").insert({
-    actor_id: auth.ctx.userId,
+  await auth.ctx.db.insert(adminLogs).values({
+    actorId: auth.ctx.userId,
     action: "user.updated",
-    target_type: "profile",
-    target_id: id,
+    targetType: "profile",
+    targetId: id,
     severity: parsed.data.is_suspended ? "warning" : "info",
     details: parsed.data,
   });
 
-  return NextResponse.json({ user: data });
+  return NextResponse.json({ user: mapProfile(updated) });
 }

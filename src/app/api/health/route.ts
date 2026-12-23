@@ -4,7 +4,7 @@ import { getIntegrationReadiness } from "@/lib/env";
 export async function GET() {
   const readiness = getIntegrationReadiness();
   return NextResponse.json({
-    status: readiness.supabase ? "operational" : "setup_required",
+    status: readiness.neonDatabase && readiness.neonAuth ? "operational" : "setup_required",
     timestamp: new Date().toISOString(),
     integrations: readiness,
   });

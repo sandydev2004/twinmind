@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import { and, asc, eq } from "drizzle-orm";
+import { conversations, messages } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
+import { mapConversation, mapMessage } from "@/lib/db/mappers";
 
 export async function GET(
   _request: Request,
@@ -9,25 +12,26 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const { data: conversation, error } = await auth.ctx.supabase
-    .from("conversations")
-    .select("*")
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .single();
+  const [conversation] = await auth.ctx.db
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.id, id), eq(conversations.ownerId, auth.ctx.userId)))
+    .limit(1);
 
-  if (error || !conversation) {
+  if (!conversation) {
     return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
   }
 
-  const { data: messages } = await auth.ctx.supabase
-    .from("messages")
-    .select("*")
-    .eq("conversation_id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .order("created_at", { ascending: true });
+  const msgRows = await auth.ctx.db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.conversationId, id), eq(messages.ownerId, auth.ctx.userId)))
+    .orderBy(asc(messages.createdAt));
 
-  return NextResponse.json({ conversation, messages: messages || [] });
+  return NextResponse.json({
+    conversation: mapConversation(conversation),
+    messages: msgRows.map(mapMessage),
+  });
 }
 
 export async function DELETE(
@@ -38,15 +42,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const { error } = await auth.ctx.supabase
-    .from("conversations")
-    .delete()
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId);
-
-  if (error) {
-    return NextResponse.json({ error: "Failed to delete conversation." }, { status: 500 });
-  }
+  await auth.ctx.db
+    .delete(conversations)
+    .where(and(eq(conversations.id, id), eq(conversations.ownerId, auth.ctx.userId)));
 
   return NextResponse.json({ success: true });
 }

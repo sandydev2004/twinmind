@@ -1,9 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { integrations } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
+import { mapIntegration } from "@/lib/db/mappers";
 
 const createIntegrationSchema = z.object({
-  provider: z.enum(["webhook", "slack", "zapier", "whatsapp_link", "wordpress", "shopify", "webflow"]),
+  provider: z.string().trim().min(2).max(60),
   name: z.string().trim().min(2).max(100),
   website_id: z.string().uuid().optional().nullable(),
   config: z.record(z.string(), z.unknown()).default({}),
@@ -13,17 +16,13 @@ export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const { data, error } = await auth.ctx.supabase
-    .from("integrations")
-    .select("*")
-    .eq("owner_id", auth.ctx.userId)
-    .order("created_at", { ascending: false });
+  const rows = await auth.ctx.db
+    .select()
+    .from(integrations)
+    .where(eq(integrations.ownerId, auth.ctx.userId))
+    .orderBy(desc(integrations.createdAt));
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to load integrations." }, { status: 500 });
-  }
-
-  return NextResponse.json({ integrations: data || [] });
+  return NextResponse.json({ integrations: rows.map(mapIntegration) });
 }
 
 export async function POST(request: Request) {
@@ -39,24 +38,19 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data, error } = await auth.ctx.supabase
-    .from("integrations")
-    .insert({
-      owner_id: auth.ctx.userId,
-      website_id: parsed.data.website_id || null,
+  const [created] = await auth.ctx.db
+    .insert(integrations)
+    .values({
+      ownerId: auth.ctx.userId,
+      websiteId: parsed.data.website_id || null,
       provider: parsed.data.provider,
       name: parsed.data.name,
       config: parsed.data.config,
       status: "pending",
     })
-    .select("*")
-    .single();
+    .returning();
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to create integration." }, { status: 500 });
-  }
-
-  return NextResponse.json({ integration: data }, { status: 201 });
+  return NextResponse.json({ integration: mapIntegration(created) }, { status: 201 });
 }
 
 export async function DELETE(request: NextRequest) {
@@ -69,15 +63,9 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Integration ID required." }, { status: 400 });
   }
 
-  const { error } = await auth.ctx.supabase
-    .from("integrations")
-    .delete()
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId);
-
-  if (error) {
-    return NextResponse.json({ error: "Failed to delete integration." }, { status: 500 });
-  }
+  await auth.ctx.db
+    .delete(integrations)
+    .where(and(eq(integrations.id, id), eq(integrations.ownerId, auth.ctx.userId)));
 
   return NextResponse.json({ success: true });
 }

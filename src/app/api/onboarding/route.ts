@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { profiles } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { onboardingSchema } from "@/lib/validation/schemas";
 import { validateWebsiteUrlSyntax } from "@/lib/security/ssrf";
+import { mapProfile } from "@/lib/db/mappers";
 
 export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  return NextResponse.json({
-    profile: auth.ctx.profile,
-  });
+  return NextResponse.json({ profile: auth.ctx.profile });
 }
 
 export async function POST(request: Request) {
@@ -38,22 +39,18 @@ export async function POST(request: Request) {
     }
   }
 
-  const { data: updated, error } = await auth.ctx.supabase
-    .from("profiles")
-    .update({
-      full_name: parsed.data.full_name || auth.ctx.profile.full_name,
-      business_name: parsed.data.business_name || null,
-      business_type: parsed.data.business_type || null,
-      website_url: normalizedUrl,
-      onboarding_completed: true,
+  const [updated] = await auth.ctx.db
+    .update(profiles)
+    .set({
+      fullName: parsed.data.full_name || auth.ctx.profile.full_name,
+      businessName: parsed.data.business_name || null,
+      businessType: parsed.data.business_type || null,
+      websiteUrl: normalizedUrl,
+      onboardingCompleted: true,
+      updatedAt: new Date(),
     })
-    .eq("id", auth.ctx.userId)
-    .select("*")
-    .single();
+    .where(eq(profiles.id, auth.ctx.userId))
+    .returning();
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to save onboarding details." }, { status: 500 });
-  }
-
-  return NextResponse.json({ profile: updated });
+  return NextResponse.json({ profile: mapProfile(updated) });
 }

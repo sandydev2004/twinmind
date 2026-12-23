@@ -1,16 +1,19 @@
 import crypto from "crypto";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { and, desc, eq } from "drizzle-orm";
+import { knowledgeChunks, knowledgeSources, type AppDatabase } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { manualKnowledgeSourceSchema } from "@/lib/validation/schemas";
 import { extractDocumentText } from "@/lib/security/file-upload";
 import { sanitizeUntrustedText } from "@/lib/security/prompt-guard";
 import { chunkText } from "@/lib/scanner/chunker";
 import { generateEmbeddings } from "@/lib/ai/gemini";
-import { isGeminiConfigured } from "@/lib/env";
+import { buildUserStorageKey, uploadObject } from "@/lib/storage/neon-storage";
+import { isGeminiConfigured, isNeonStorageConfigured } from "@/lib/env";
+import { mapKnowledgeSource } from "@/lib/db/mappers";
 
 async function indexSourceContent(params: {
-  supabase: SupabaseClient;
+  db: AppDatabase;
   ownerId: string;
   sourceId: string;
   twinId: string | null;
@@ -22,104 +25,98 @@ async function indexSourceContent(params: {
   const chunks = chunkText(sanitized, { maxChars: 900, overlapChars: 150 }).slice(0, 60);
 
   if (chunks.length === 0) {
-    await params.supabase
-      .from("knowledge_sources")
-      .update({
+    await params.db
+      .update(knowledgeSources)
+      .set({
         status: "failed",
-        error_message: "No indexable text chunks could be produced from this content.",
-        chunk_count: 0,
+        errorMessage: "No indexable text chunks could be produced from this content.",
+        chunkCount: 0,
+        updatedAt: new Date(),
       })
-      .eq("id", params.sourceId)
-      .eq("owner_id", params.ownerId);
+      .where(and(eq(knowledgeSources.id, params.sourceId), eq(knowledgeSources.ownerId, params.ownerId)));
     return { status: "failed", chunkCount: 0, errorMessage: "No indexable text found." };
   }
 
-  // Clear previous chunks if reprocessing
-  await params.supabase
-    .from("knowledge_chunks")
-    .delete()
-    .eq("source_id", params.sourceId)
-    .eq("owner_id", params.ownerId);
+  await params.db
+    .delete(knowledgeChunks)
+    .where(and(eq(knowledgeChunks.sourceId, params.sourceId), eq(knowledgeChunks.ownerId, params.ownerId)));
 
   if (!isGeminiConfigured()) {
-    // Store raw text chunks honestly without pretending vector embeddings succeeded
-    const rows = chunks.map((chunk, idx) => ({
-      owner_id: params.ownerId,
-      source_id: params.sourceId,
-      twin_id: params.twinId,
-      website_id: null,
-      page_id: null,
-      chunk_index: idx,
-      content: chunk.content,
-      token_count: chunk.tokenCount,
-      source_url: params.sourceUri,
-      source_title: params.title,
-      metadata: { embedded: false, reason: "GEMINI_API_KEY missing" },
-      embedding: null,
-    }));
-    await params.supabase.from("knowledge_chunks").insert(rows);
+    await params.db.insert(knowledgeChunks).values(
+      chunks.map((chunk, idx) => ({
+        ownerId: params.ownerId,
+        sourceId: params.sourceId,
+        twinId: params.twinId,
+        websiteId: null,
+        pageId: null,
+        chunkIndex: idx,
+        content: chunk.content,
+        tokenCount: chunk.tokenCount,
+        sourceUrl: params.sourceUri,
+        sourceTitle: params.title,
+        metadata: { embedded: false, reason: "GEMINI_API_KEY missing" },
+        embedding: null,
+      }))
+    );
 
     const msg =
       "Content extracted and saved, but GEMINI_API_KEY is not configured so pgvector embeddings could not be generated. Configure the key and click Reprocess.";
-    await params.supabase
-      .from("knowledge_sources")
-      .update({
+    await params.db
+      .update(knowledgeSources)
+      .set({
         status: "failed",
-        error_message: msg,
-        chunk_count: rows.length,
-        last_synced_at: new Date().toISOString(),
+        errorMessage: msg,
+        chunkCount: chunks.length,
+        lastSyncedAt: new Date(),
+        updatedAt: new Date(),
       })
-      .eq("id", params.sourceId)
-      .eq("owner_id", params.ownerId);
+      .where(and(eq(knowledgeSources.id, params.sourceId), eq(knowledgeSources.ownerId, params.ownerId)));
 
-    return { status: "failed", chunkCount: rows.length, errorMessage: msg };
+    return { status: "failed", chunkCount: chunks.length, errorMessage: msg };
   }
 
   try {
     const vectors = await generateEmbeddings(chunks.map((c) => c.content));
-    const rows = chunks.map((chunk, idx) => ({
-      owner_id: params.ownerId,
-      source_id: params.sourceId,
-      twin_id: params.twinId,
-      website_id: null,
-      page_id: null,
-      chunk_index: idx,
-      content: chunk.content,
-      token_count: chunk.tokenCount,
-      source_url: params.sourceUri,
-      source_title: params.title,
-      metadata: { embedded: true },
-      embedding: vectors[idx],
-    }));
+    await params.db.insert(knowledgeChunks).values(
+      chunks.map((chunk, idx) => ({
+        ownerId: params.ownerId,
+        sourceId: params.sourceId,
+        twinId: params.twinId,
+        websiteId: null,
+        pageId: null,
+        chunkIndex: idx,
+        content: chunk.content,
+        tokenCount: chunk.tokenCount,
+        sourceUrl: params.sourceUri,
+        sourceTitle: params.title,
+        metadata: { embedded: true },
+        embedding: vectors[idx],
+      }))
+    );
 
-    const { error: insertErr } = await params.supabase.from("knowledge_chunks").insert(rows);
-    if (insertErr) {
-      throw new Error(insertErr.message);
-    }
-
-    await params.supabase
-      .from("knowledge_sources")
-      .update({
+    await params.db
+      .update(knowledgeSources)
+      .set({
         status: "indexed",
-        error_message: null,
-        chunk_count: rows.length,
-        last_synced_at: new Date().toISOString(),
+        errorMessage: null,
+        chunkCount: chunks.length,
+        lastSyncedAt: new Date(),
+        updatedAt: new Date(),
       })
-      .eq("id", params.sourceId)
-      .eq("owner_id", params.ownerId);
+      .where(and(eq(knowledgeSources.id, params.sourceId), eq(knowledgeSources.ownerId, params.ownerId)));
 
-    return { status: "indexed", chunkCount: rows.length, errorMessage: null };
+    return { status: "indexed", chunkCount: chunks.length, errorMessage: null };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to generate embeddings.";
-    await params.supabase
-      .from("knowledge_sources")
-      .update({
+    await params.db
+      .update(knowledgeSources)
+      .set({
         status: "failed",
-        error_message: msg,
-        last_synced_at: new Date().toISOString(),
+        errorMessage: msg,
+        lastSyncedAt: new Date(),
+        updatedAt: new Date(),
       })
-      .eq("id", params.sourceId)
-      .eq("owner_id", params.ownerId);
+      .where(and(eq(knowledgeSources.id, params.sourceId), eq(knowledgeSources.ownerId, params.ownerId)));
     return { status: "failed", chunkCount: 0, errorMessage: msg };
   }
 }
@@ -132,23 +129,20 @@ export async function GET(request: NextRequest) {
   const folder = searchParams.get("folder")?.trim();
   const twinId = searchParams.get("twinId")?.trim();
 
-  let query = auth.ctx.supabase
-    .from("knowledge_sources")
-    .select(
-      "id, owner_id, twin_id, website_id, folder, source_type, title, source_uri, file_size_bytes, mime_type, chunk_count, status, error_message, last_synced_at, metadata, created_at, updated_at"
-    )
-    .eq("owner_id", auth.ctx.userId)
-    .order("created_at", { ascending: false })
+  const filters = [eq(knowledgeSources.ownerId, auth.ctx.userId)];
+  if (folder) filters.push(eq(knowledgeSources.folder, folder));
+  if (twinId) filters.push(eq(knowledgeSources.twinId, twinId));
+
+  const rows = await auth.ctx.db
+    .select()
+    .from(knowledgeSources)
+    .where(and(...filters))
+    .orderBy(desc(knowledgeSources.createdAt))
     .limit(200);
 
-  if (folder) query = query.eq("folder", folder);
-  if (twinId) query = query.eq("twin_id", twinId);
-
-  const { data, error } = await query;
-  if (error) {
-    return NextResponse.json({ error: "Failed to load knowledge sources." }, { status: 500 });
-  }
-  return NextResponse.json({ sources: data || [] });
+  return NextResponse.json({
+    sources: rows.map((r) => ({ ...mapKnowledgeSource(r), raw_content: null })),
+  });
 }
 
 export async function POST(request: Request) {
@@ -156,7 +150,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   const contentType = request.headers.get("content-type") || "";
-  const { supabase, userId } = auth.ctx;
+  const { db, userId } = auth.ctx;
 
   let title = "";
   let folder = "General";
@@ -166,6 +160,8 @@ export async function POST(request: Request) {
   let fileSizeBytes: number | null = null;
   let mimeType: string | null = null;
   let sourceUri = "";
+  let storageKey: string | null = null;
+  let storedInObjectStorage = false;
 
   if (contentType.includes("multipart/form-data")) {
     const formData = await request.formData();
@@ -178,6 +174,7 @@ export async function POST(request: Request) {
     if (!extracted.ok) {
       return NextResponse.json({ error: extracted.error }, { status: 400 });
     }
+
     title = String(formData.get("title") || file.name).trim().slice(0, 180);
     folder = String(formData.get("folder") || "Uploads").trim().slice(0, 80) || "Uploads";
     twinId = String(formData.get("twin_id") || "").trim() || null;
@@ -185,7 +182,17 @@ export async function POST(request: Request) {
     rawContent = extracted.text;
     fileSizeBytes = buf.byteLength;
     mimeType = file.type || "application/octet-stream";
-    sourceUri = `upload://${file.name}`;
+
+    // Upload raw document binary to Neon Object Storage when configured
+    if (isNeonStorageConfigured()) {
+      const key = buildUserStorageKey(userId, file.name);
+      await uploadObject({ key, body: buf, contentType: mimeType });
+      storageKey = key;
+      storedInObjectStorage = true;
+      sourceUri = `neon-storage://${key}`;
+    } else {
+      sourceUri = `inline-extract://${file.name}`;
+    }
   } else {
     const body = await request.json().catch(() => null);
     const parsed = manualKnowledgeSourceSchema.safeParse(body);
@@ -205,31 +212,28 @@ export async function POST(request: Request) {
 
   const contentHash = crypto.createHash("sha256").update(rawContent).digest("hex");
 
-  const { data: created, error: createErr } = await supabase
-    .from("knowledge_sources")
-    .insert({
-      owner_id: userId,
-      twin_id: twinId,
+  const [created] = await db
+    .insert(knowledgeSources)
+    .values({
+      ownerId: userId,
+      twinId,
       folder,
-      source_type: sourceType,
+      sourceType,
       title,
-      source_uri: sourceUri,
-      file_size_bytes: fileSizeBytes,
-      mime_type: mimeType,
-      raw_content: rawContent.slice(0, 100000),
-      content_hash: contentHash,
+      sourceUri,
+      storageKey,
+      fileSizeBytes,
+      mimeType,
+      rawContent: rawContent.slice(0, 100000),
+      contentHash,
       status: "processing",
-      chunk_count: 0,
+      chunkCount: 0,
+      metadata: { storedInNeonStorage: storedInObjectStorage },
     })
-    .select("*")
-    .single();
-
-  if (createErr || !created) {
-    return NextResponse.json({ error: "Failed to save knowledge source." }, { status: 500 });
-  }
+    .returning();
 
   const result = await indexSourceContent({
-    supabase,
+    db,
     ownerId: userId,
     sourceId: created.id,
     twinId,
@@ -238,16 +242,17 @@ export async function POST(request: Request) {
     rawContent,
   });
 
-  const { data: updated } = await supabase
-    .from("knowledge_sources")
-    .select("*")
-    .eq("id", created.id)
-    .single();
+  const [updated] = await db
+    .select()
+    .from(knowledgeSources)
+    .where(eq(knowledgeSources.id, created.id))
+    .limit(1);
 
   return NextResponse.json(
     {
-      source: updated || created,
+      source: mapKnowledgeSource(updated || created),
       indexing: result,
+      storedInObjectStorage,
     },
     { status: 201 }
   );

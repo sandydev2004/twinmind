@@ -1,9 +1,20 @@
 import { NextResponse } from "next/server";
+import { and, desc, eq } from "drizzle-orm";
+import {
+  conversations,
+  digitalTwins,
+  messages,
+  subscriptions,
+  usageLogs,
+  usageRecords,
+} from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { chatStreamSchema } from "@/lib/validation/schemas";
 import { getAiProvider } from "@/lib/ai/provider";
 import { getAgentBlueprint } from "@/lib/agents/registry";
 import { generateEmbedding } from "@/lib/ai/gemini";
+import { matchOwnerKnowledgeChunks } from "@/lib/db/vector";
+import { mapDigitalTwin } from "@/lib/db/mappers";
 import { sanitizeUntrustedText, wrapUntrustedKnowledge } from "@/lib/security/prompt-guard";
 import { canSendAiMessage } from "@/lib/billing/plans";
 import { getCurrentPeriodYm } from "@/lib/utils";
@@ -35,22 +46,25 @@ export async function POST(request: Request) {
     );
   }
 
-  const { supabase, userId } = auth.ctx;
+  const { db, userId } = auth.ctx;
   const periodYm = getCurrentPeriodYm();
 
-  // Check subscription quota
-  const [{ data: sub }, { data: usageRows }] = await Promise.all([
-    supabase.from("subscriptions").select("plan").eq("user_id", userId).single(),
-    supabase
-      .from("usage_logs")
-      .select("quantity")
-      .eq("user_id", userId)
-      .eq("event_type", "ai_message")
-      .eq("period_ym", periodYm),
+  const [[sub], usageRows] = await Promise.all([
+    db.select({ plan: subscriptions.plan }).from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1),
+    db
+      .select({ quantity: usageLogs.quantity })
+      .from(usageLogs)
+      .where(
+        and(
+          eq(usageLogs.userId, userId),
+          eq(usageLogs.eventType, "ai_message"),
+          eq(usageLogs.periodYm, periodYm)
+        )
+      ),
   ]);
 
   const plan = (sub?.plan || "free") as PlanTier;
-  const used = (usageRows || []).reduce((sum, r) => sum + Number(r.quantity || 0), 0);
+  const used = usageRows.reduce((sum, r) => sum + Number(r.quantity || 0), 0);
   if (!canSendAiMessage(plan, used)) {
     return NextResponse.json(
       { error: "Monthly AI message limit reached for your current plan.", code: "QUOTA_EXCEEDED" },
@@ -58,119 +72,109 @@ export async function POST(request: Request) {
     );
   }
 
-  // Optional Digital Twin context
   let twin: DigitalTwin | null = null;
   if (parsed.data.twinId) {
-    const { data } = await supabase
-      .from("digital_twins")
-      .select("*")
-      .eq("id", parsed.data.twinId)
-      .eq("owner_id", userId)
-      .single();
-    if (data) twin = data as DigitalTwin;
+    const [row] = await db
+      .select()
+      .from(digitalTwins)
+      .where(and(eq(digitalTwins.id, parsed.data.twinId), eq(digitalTwins.ownerId, userId)))
+      .limit(1);
+    if (row) twin = mapDigitalTwin(row);
   }
 
-  // Optional Specialized Agent blueprint
   const agentBlueprint = parsed.data.agentType ? getAgentBlueprint(parsed.data.agentType) : null;
 
-  // Create or load conversation
   let conversationId = parsed.data.conversationId || null;
   if (conversationId) {
-    const { data: existing } = await supabase
-      .from("conversations")
-      .select("id")
-      .eq("id", conversationId)
-      .eq("owner_id", userId)
-      .single();
+    const [existing] = await db
+      .select({ id: conversations.id })
+      .from(conversations)
+      .where(and(eq(conversations.id, conversationId), eq(conversations.ownerId, userId)))
+      .limit(1);
     if (!existing) conversationId = null;
   }
 
-  const nowIso = new Date().toISOString();
+  const now = new Date();
   if (!conversationId) {
-    const { data: created, error: convErr } = await supabase
-      .from("conversations")
-      .insert({
-        owner_id: userId,
-        twin_id: twin?.id || null,
-        agent_type: parsed.data.agentType || null,
-        website_id: twin?.website_ids?.[0] || null,
-        chatbot_id: null,
-        visitor_session_id: `playground_${userId.slice(0, 8)}_${Date.now()}`,
+    const [created] = await db
+      .insert(conversations)
+      .values({
+        ownerId: userId,
+        twinId: twin?.id || null,
+        agentType: parsed.data.agentType || null,
+        websiteId: twin?.website_ids?.[0] || null,
+        chatbotId: null,
+        visitorSessionId: `playground_${userId.slice(0, 8)}_${Date.now()}`,
         title: parsed.data.message.slice(0, 80),
         language: /[\u0900-\u097F]/.test(parsed.data.message) ? "hi" : "en",
-        message_count: 0,
-        has_unanswered: false,
-        started_at: nowIso,
-        last_message_at: nowIso,
+        messageCount: 0,
+        hasUnanswered: false,
+        startedAt: now,
+        lastMessageAt: now,
         metadata: { source: "playground" },
       })
-      .select("id")
-      .single();
+      .returning({ id: conversations.id });
 
-    if (convErr || !created) {
+    if (!created) {
       return NextResponse.json({ error: "Could not initialize conversation." }, { status: 500 });
     }
     conversationId = created.id;
   }
 
-  // Load recent history
-  const { data: historyRows } = await supabase
-    .from("messages")
-    .select("role, content")
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: false })
+  const historyRows = await db
+    .select({ role: messages.role, content: messages.content })
+    .from(messages)
+    .where(eq(messages.conversationId, conversationId))
+    .orderBy(desc(messages.createdAt))
     .limit(10);
 
-  const history = ((historyRows || []) as Array<{ role: string; content: string }>)
+  const history = historyRows
     .reverse()
     .filter((m): m is { role: "user" | "assistant"; content: string } =>
       m.role === "user" || m.role === "assistant"
     );
 
-  // Retrieve knowledge chunks safely (pgvector search scoped strictly to owner)
+  // Semantic pgvector search via Drizzle ORM
   const sources: SourceReference[] = [];
   const contextBlocks: string[] = [];
 
   try {
     const qEmb = await generateEmbedding(parsed.data.message);
-    const { data: chunks } = await supabase.rpc("match_owner_knowledge_chunks", {
-      query_embedding: qEmb,
-      target_owner_id: userId,
-      target_twin_id: twin?.id || null,
-      target_website_ids: twin?.website_ids && twin.website_ids.length > 0 ? twin.website_ids : null,
-      match_threshold: 0.3,
-      match_count: 6,
+    const chunks = await matchOwnerKnowledgeChunks({
+      queryEmbedding: qEmb,
+      ownerId: userId,
+      twinId: twin?.id || null,
+      websiteIds: twin?.website_ids && twin.website_ids.length > 0 ? twin.website_ids : null,
+      matchThreshold: 0.3,
+      matchCount: 6,
     });
 
-    if (Array.isArray(chunks)) {
-      const seen = new Set<string>();
-      for (const ch of chunks as Array<{
-        content: string;
-        source_url: string;
-        source_title: string | null;
-        similarity: number;
-      }>) {
-        contextBlocks.push(
-          wrapUntrustedKnowledge(ch.source_title || "Knowledge", ch.source_url, ch.content)
-        );
-        if (!seen.has(ch.source_url)) {
-          seen.add(ch.source_url);
-          sources.push({
-            title: ch.source_title || ch.source_url,
-            url: ch.source_url,
-            similarity: Math.round(ch.similarity * 100) / 100,
-          });
-        }
+    const seen = new Set<string>();
+    for (const ch of chunks) {
+      contextBlocks.push(
+        wrapUntrustedKnowledge(ch.source_title || "Knowledge", ch.source_url, ch.content)
+      );
+      if (!seen.has(ch.source_url)) {
+        seen.add(ch.source_url);
+        sources.push({
+          title: ch.source_title || ch.source_url,
+          url: ch.source_url,
+          similarity: Math.round(ch.similarity * 100) / 100,
+        });
       }
     }
   } catch {
-    // Non-fatal: continue with clear lack of retrieved knowledge instead of breaking chat
+    // Continue honestly without retrieved excerpts if vector query fails
   }
 
   if (parsed.data.attachmentText) {
     const cleanAttach = sanitizeUntrustedText(parsed.data.attachmentText, 12000).sanitized;
     contextBlocks.push(
-      wrapUntrustedKnowledge(parsed.data.attachmentName || "Uploaded Attachment", "attachment", cleanAttach)
+      wrapUntrustedKnowledge(
+        parsed.data.attachmentName || "Uploaded Attachment",
+        "attachment",
+        cleanAttach
+      )
     );
   }
 
@@ -181,7 +185,7 @@ export async function POST(request: Request) {
       ? "Respond in clear English."
       : "Respond in the same language as the user (English or Hindi).";
 
-  const systemParts = [
+  const systemInstruction = [
     twin
       ? `You are "${twin.name}", an AI Digital Twin. Identity: ${twin.business_identity || "Enterprise business assistant"}. Personality: ${twin.personality}. Style: ${twin.response_style}.`
       : "You are TwinMind AI, an enterprise AI workforce assistant.",
@@ -192,9 +196,9 @@ export async function POST(request: Request) {
     contextBlocks.length > 0
       ? `\nVERIFIED KNOWLEDGE CONTEXT:\n${contextBlocks.join("\n\n")}`
       : "\nNo matching knowledge base excerpts were found for this query. If the question asks for private business-specific facts, clearly state that you do not have that source connected.",
-  ].filter(Boolean);
-
-  const systemInstruction = systemParts.join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const encoder = new TextEncoder();
   const provider = getAiProvider("gemini");
@@ -220,26 +224,25 @@ export async function POST(request: Request) {
           }
         );
 
-        // Save user & assistant messages to DB
-        const { data: savedMessages } = await supabase
-          .from("messages")
-          .insert([
+        const savedMessages = await db
+          .insert(messages)
+          .values([
             {
-              owner_id: userId,
-              conversation_id: conversationId,
+              ownerId: userId,
+              conversationId: conversationId!,
               role: "user",
               content: parsed.data.message,
               sources: [],
-              is_unanswered: false,
-              agent_type: parsed.data.agentType || null,
+              isUnanswered: false,
+              agentType: parsed.data.agentType || null,
             },
             {
-              owner_id: userId,
-              conversation_id: conversationId,
+              ownerId: userId,
+              conversationId: conversationId!,
               role: "assistant",
               content: result.text,
               sources,
-              is_unanswered: sources.length === 0 && Boolean(twin),
+              isUnanswered: sources.length === 0 && Boolean(twin),
               confidence:
                 sources.length > 0
                   ? Number(
@@ -248,44 +251,44 @@ export async function POST(request: Request) {
                       ).toFixed(2)
                     )
                   : null,
-              latency_ms: result.latencyMs,
-              agent_type: parsed.data.agentType || null,
-              token_usage: {
+              latencyMs: result.latencyMs,
+              agentType: parsed.data.agentType || null,
+              tokenUsage: {
                 ...result.tokenUsage,
                 estimatedCostUsd: result.estimatedCostUsd,
                 model: result.model,
               },
             },
           ])
-          .select("id, role");
+          .returning({ id: messages.id, role: messages.role });
 
-        const assistantRow = (savedMessages || []).find((m) => m.role === "assistant");
+        const assistantRow = savedMessages.find((m) => m.role === "assistant");
 
         await Promise.all([
-          supabase
-            .from("conversations")
-            .update({
-              message_count: history.length + 2,
-              last_message_at: new Date().toISOString(),
+          db
+            .update(conversations)
+            .set({
+              messageCount: history.length + 2,
+              lastMessageAt: new Date(),
             })
-            .eq("id", conversationId),
-          supabase.from("usage_logs").insert({
-            user_id: userId,
-            event_type: "ai_message",
+            .where(eq(conversations.id, conversationId!)),
+          db.insert(usageLogs).values({
+            userId,
+            eventType: "ai_message",
             quantity: 1,
-            period_ym: periodYm,
+            periodYm,
             metadata: {
               source: "playground",
               agent_type: parsed.data.agentType || null,
               estimated_cost_usd: result.estimatedCostUsd,
             },
           }),
-          supabase.from("usage_records").insert({
-            user_id: userId,
-            period_ym: periodYm,
+          db.insert(usageRecords).values({
+            userId,
+            periodYm,
             metric: "ai_message",
             quantity: 1,
-            estimated_cost_usd: result.estimatedCostUsd,
+            estimatedCostUsd: String(result.estimatedCostUsd),
             metadata: {
               model: result.model,
               prompt_tokens: result.tokenUsage.promptTokens,

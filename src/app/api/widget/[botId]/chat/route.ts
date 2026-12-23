@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isGeminiConfigured, isSupabaseAdminConfigured } from "@/lib/env";
+import { eq } from "drizzle-orm";
+import { chatbots, getDb } from "@/db";
+import { isGeminiConfigured, isNeonDatabaseConfigured } from "@/lib/env";
 import { widgetChatSchema } from "@/lib/validation/schemas";
 import { checkRateLimit, getClientIp, hashIdentifier } from "@/lib/security/rate-limit";
 import { executeChatbotTurn, QuotaExceededError } from "@/lib/rag/service";
 import { AiConfigurationError } from "@/lib/ai/gemini";
-import type { Chatbot } from "@/lib/types/database";
+import { mapChatbot } from "@/lib/db/mappers";
 
 function corsHeaders(origin: string | null) {
   return {
@@ -29,7 +30,7 @@ export async function POST(
   const origin = request.headers.get("origin");
   const headers = corsHeaders(origin);
 
-  if (!isSupabaseAdminConfigured()) {
+  if (!isNeonDatabaseConfigured()) {
     return NextResponse.json(
       { error: "Widget service is not configured." },
       { status: 503, headers }
@@ -65,14 +66,14 @@ export async function POST(
     );
   }
 
-  const admin = createAdminClient();
-  const { data: bot, error } = await admin
-    .from("chatbots")
-    .select("*")
-    .eq("public_bot_id", botId)
-    .single();
+  const db = getDb();
+  const [bot] = await db
+    .select()
+    .from(chatbots)
+    .where(eq(chatbots.publicBotId, botId))
+    .limit(1);
 
-  if (error || !bot || !bot.is_active) {
+  if (!bot || !bot.isActive) {
     return NextResponse.json(
       { error: "This chatbot is unavailable." },
       { status: 404, headers }
@@ -83,10 +84,10 @@ export async function POST(
   if (
     origin &&
     origin !== appOrigin &&
-    Array.isArray(bot.allowed_origins) &&
-    bot.allowed_origins.length > 0 &&
-    !bot.allowed_origins.includes("*") &&
-    !bot.allowed_origins.some((o: string) => o.replace(/\/+$/, "") === origin.replace(/\/+$/, ""))
+    Array.isArray(bot.allowedOrigins) &&
+    bot.allowedOrigins.length > 0 &&
+    !bot.allowedOrigins.includes("*") &&
+    !bot.allowedOrigins.some((o: string) => o.replace(/\/+$/, "") === origin.replace(/\/+$/, ""))
   ) {
     return NextResponse.json(
       { error: "This domain is not authorized to use this chatbot." },
@@ -96,8 +97,7 @@ export async function POST(
 
   try {
     const result = await executeChatbotTurn({
-      supabaseAdmin: admin,
-      chatbot: bot as Chatbot,
+      chatbot: mapChatbot(bot),
       sessionId: parsed.data.sessionId,
       userMessage: parsed.data.message,
       source: "widget",

@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/env";
+import { authClient } from "@/lib/auth/client";
 
 export default function SettingsPage() {
   const [fullName, setFullName] = useState("");
@@ -18,6 +17,7 @@ export default function SettingsPage() {
   const [retentionDays, setRetentionDays] = useState(90);
   const [saving, setSaving] = useState(false);
 
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
@@ -78,16 +78,16 @@ export default function SettingsPage() {
       setError("Passwords must match and be at least 8 characters long.");
       return;
     }
-    if (!isSupabaseConfigured()) {
-      setError("Supabase is not configured.");
-      return;
-    }
     setPwSaving(true);
     try {
-      const supabase = createClient();
-      const { error: pwErr } = await supabase.auth.updateUser({ password: newPassword });
-      if (pwErr) setError(pwErr.message);
+      const { error: pwErr } = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: false,
+      });
+      if (pwErr) setError(pwErr.message || "Could not update password.");
       else {
+        setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
         setNotice("Password updated successfully.");
@@ -168,6 +168,15 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={updatePassword} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Current Password</Label>
+              <Input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>New Password</Label>

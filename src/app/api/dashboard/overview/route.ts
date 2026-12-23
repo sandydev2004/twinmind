@@ -1,4 +1,13 @@
 import { NextResponse } from "next/server";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
+import {
+  conversations,
+  leads,
+  messages,
+  subscriptions,
+  usageLogs,
+  websites,
+} from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { getPlanDefinition } from "@/lib/billing/plans";
 import { getCurrentPeriodYm } from "@/lib/utils";
@@ -8,77 +17,110 @@ export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const { supabase, userId } = auth.ctx;
+  const { db, userId } = auth.ctx;
   const periodYm = getCurrentPeriodYm();
   const fourteenDaysAgo = new Date();
   fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 13);
   fourteenDaysAgo.setHours(0, 0, 0, 0);
 
   const [
-    websitesRes,
-    conversationsRes,
-    assistantMsgsRes,
-    unansweredMsgsRes,
-    leadsRes,
-    usageRes,
-    subscriptionRes,
-    recentConvRes,
-    chartConvRes,
+    websiteRows,
+    [conversationsCount],
+    assistantRows,
+    [unansweredCount],
+    [leadsCount],
+    usageRows,
+    [sub],
+    recentConvRows,
+    chartConvRows,
   ] = await Promise.all([
-    supabase
-      .from("websites")
-      .select("id, display_name, hostname, scan_status, scan_progress, pages_scanned, pages_failed, verified_at, last_scan_at")
-      .eq("owner_id", userId)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("conversations")
-      .select("*", { count: "exact", head: true })
-      .eq("owner_id", userId),
-    supabase
-      .from("messages")
-      .select("latency_ms, confidence, is_unanswered")
-      .eq("owner_id", userId)
-      .eq("role", "assistant"),
-    supabase
-      .from("messages")
-      .select("*", { count: "exact", head: true })
-      .eq("owner_id", userId)
-      .eq("role", "assistant")
-      .eq("is_unanswered", true),
-    supabase
-      .from("leads")
-      .select("*", { count: "exact", head: true })
-      .eq("owner_id", userId),
-    supabase
-      .from("usage_logs")
-      .select("quantity")
-      .eq("user_id", userId)
-      .eq("event_type", "ai_message")
-      .eq("period_ym", periodYm),
-    supabase
-      .from("subscriptions")
-      .select("plan, status")
-      .eq("user_id", userId)
-      .single(),
-    supabase
-      .from("conversations")
-      .select("id, title, message_count, has_unanswered, lead_captured, last_message_at, language, website_id")
-      .eq("owner_id", userId)
-      .order("last_message_at", { ascending: false })
+    db
+      .select({
+        id: websites.id,
+        display_name: websites.displayName,
+        hostname: websites.hostname,
+        scan_status: websites.scanStatus,
+        scan_progress: websites.scanProgress,
+        pages_scanned: websites.pagesScanned,
+        pages_failed: websites.pagesFailed,
+        verified_at: websites.verifiedAt,
+        last_scan_at: websites.lastScanAt,
+      })
+      .from(websites)
+      .where(eq(websites.ownerId, userId))
+      .orderBy(desc(websites.createdAt)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(conversations)
+      .where(eq(conversations.ownerId, userId)),
+    db
+      .select({
+        latencyMs: messages.latencyMs,
+        confidence: messages.confidence,
+        isUnanswered: messages.isUnanswered,
+      })
+      .from(messages)
+      .where(and(eq(messages.ownerId, userId), eq(messages.role, "assistant"))),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.ownerId, userId),
+          eq(messages.role, "assistant"),
+          eq(messages.isUnanswered, true)
+        )
+      ),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(leads)
+      .where(eq(leads.ownerId, userId)),
+    db
+      .select({ quantity: usageLogs.quantity })
+      .from(usageLogs)
+      .where(
+        and(
+          eq(usageLogs.userId, userId),
+          eq(usageLogs.eventType, "ai_message"),
+          eq(usageLogs.periodYm, periodYm)
+        )
+      ),
+    db
+      .select({ plan: subscriptions.plan, status: subscriptions.status })
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId))
+      .limit(1),
+    db
+      .select({
+        id: conversations.id,
+        title: conversations.title,
+        message_count: conversations.messageCount,
+        has_unanswered: conversations.hasUnanswered,
+        lead_captured: conversations.leadCaptured,
+        last_message_at: conversations.lastMessageAt,
+        language: conversations.language,
+        website_id: conversations.websiteId,
+      })
+      .from(conversations)
+      .where(eq(conversations.ownerId, userId))
+      .orderBy(desc(conversations.lastMessageAt))
       .limit(6),
-    supabase
-      .from("conversations")
-      .select("started_at, has_unanswered")
-      .eq("owner_id", userId)
-      .gte("started_at", fourteenDaysAgo.toISOString()),
+    db
+      .select({
+        startedAt: conversations.startedAt,
+        hasUnanswered: conversations.hasUnanswered,
+      })
+      .from(conversations)
+      .where(
+        and(eq(conversations.ownerId, userId), gte(conversations.startedAt, fourteenDaysAgo))
+      ),
   ]);
 
-  const assistantRows = assistantMsgsRes.data || [];
-  const totalAnswered = assistantRows.filter((m) => !m.is_unanswered).length;
+  const totalAnswered = assistantRows.filter((m) => !m.isUnanswered).length;
   const avgLatencyMs =
     assistantRows.length > 0
       ? Math.round(
-          assistantRows.reduce((sum, m) => sum + Number(m.latency_ms || 0), 0) /
+          assistantRows.reduce((sum, m) => sum + Number(m.latencyMs || 0), 0) /
             assistantRows.length
         )
       : 0;
@@ -92,13 +134,9 @@ export async function GET() {
         )
       : 0;
 
-  const monthlyUsed = (usageRes.data || []).reduce(
-    (sum, row) => sum + Number(row.quantity || 0),
-    0
-  );
-  const plan = getPlanDefinition((subscriptionRes.data?.plan || "free") as PlanTier);
+  const monthlyUsed = usageRows.reduce((sum, row) => sum + Number(row.quantity || 0), 0);
+  const plan = getPlanDefinition((sub?.plan || "free") as PlanTier);
 
-  // Build 14-day series strictly from database rows
   const buckets = new Map<string, { date: string; conversations: number; unanswered: number }>();
   for (let i = 0; i < 14; i++) {
     const d = new Date(fourteenDaysAgo);
@@ -111,22 +149,22 @@ export async function GET() {
     });
   }
 
-  for (const row of chartConvRes.data || []) {
-    const key = String(row.started_at).slice(0, 10);
+  for (const row of chartConvRows) {
+    const key = row.startedAt.toISOString().slice(0, 10);
     const bucket = buckets.get(key);
     if (bucket) {
       bucket.conversations += 1;
-      if (row.has_unanswered) bucket.unanswered += 1;
+      if (row.hasUnanswered) bucket.unanswered += 1;
     }
   }
 
   return NextResponse.json({
     stats: {
-      totalWebsites: (websitesRes.data || []).length,
-      totalConversations: conversationsRes.count ?? 0,
+      totalWebsites: websiteRows.length,
+      totalConversations: conversationsCount?.count ?? 0,
       aiQuestionsAnswered: totalAnswered,
-      unansweredQuestions: unansweredMsgsRes.count ?? 0,
-      leadsGenerated: leadsRes.count ?? 0,
+      unansweredQuestions: unansweredCount?.count ?? 0,
+      leadsGenerated: leadsCount?.count ?? 0,
       monthlyUsage: monthlyUsed,
       monthlyLimit: plan.limits.maxMessagesPerMonth,
       plan: plan.id,
@@ -141,7 +179,14 @@ export async function GET() {
           : 0,
     },
     chart: Array.from(buckets.values()),
-    recentConversations: recentConvRes.data || [],
-    websites: websitesRes.data || [],
+    recentConversations: recentConvRows.map((c) => ({
+      ...c,
+      last_message_at: c.last_message_at.toISOString(),
+    })),
+    websites: websiteRows.map((w) => ({
+      ...w,
+      verified_at: w.verified_at ? w.verified_at.toISOString() : null,
+      last_scan_at: w.last_scan_at ? w.last_scan_at.toISOString() : null,
+    })),
   });
 }

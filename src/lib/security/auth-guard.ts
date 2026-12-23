@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
-import { isSupabaseConfigured } from "@/lib/env";
-import { createClient } from "@/lib/supabase/server";
+import { eq } from "drizzle-orm";
+import { getDb, profiles, subscriptions, type AppDatabase } from "@/db";
+import { getCurrentSessionUser } from "@/lib/auth/server";
+import { isNeonAuthConfigured, isNeonDatabaseConfigured } from "@/lib/env";
+import { mapProfile } from "@/lib/db/mappers";
 import type { Profile } from "@/lib/types/database";
 
 export interface AuthContext {
   userId: string;
   email: string;
   profile: Profile;
-  supabase: Awaited<ReturnType<typeof createClient>>;
+  db: AppDatabase;
 }
 
 export type AuthGuardResult =
@@ -30,47 +33,86 @@ export function checkRoleAccess(
   return { allowed: true, status: 200, message: "OK" };
 }
 
+/**
+ * Ensures an authenticated Neon Managed Better Auth user has matching
+ * `profiles` and `subscriptions` rows in Neon PostgreSQL (replacing the
+ * Supabase `on_auth_user_created` database trigger).
+ */
+export async function ensureUserProfile(user: {
+  id: string;
+  email: string;
+  name?: string | null;
+}): Promise<Profile> {
+  const db = getDb();
+  const [existing] = await db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.id, user.id))
+    .limit(1);
+
+  if (existing) {
+    return mapProfile(existing);
+  }
+
+  const fallbackName = user.name?.trim() || user.email.split("@")[0] || "User";
+  await db
+    .insert(profiles)
+    .values({
+      id: user.id,
+      email: user.email,
+      fullName: fallbackName,
+      role: "user",
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(subscriptions)
+    .values({
+      userId: user.id,
+      plan: "free",
+      status: "active",
+      provider: "none",
+    })
+    .onConflictDoNothing();
+
+  const [created] = await db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.id, user.id))
+    .limit(1);
+
+  if (!created) {
+    throw new Error("Could not provision user profile.");
+  }
+
+  return mapProfile(created);
+}
+
 export async function requireUser(): Promise<AuthGuardResult> {
-  if (!isSupabaseConfigured()) {
+  if (!isNeonDatabaseConfigured() || !isNeonAuthConfigured()) {
     return {
       ok: false,
       response: NextResponse.json(
         {
-          error: "Supabase is not configured on this server.",
-          code: "SUPABASE_NOT_CONFIGURED",
+          error:
+            "Neon PostgreSQL / Better Auth is not configured on this server. Set DATABASE_URL, NEON_AUTH_BASE_URL, and NEON_AUTH_COOKIE_SECRET.",
+          code: "NEON_NOT_CONFIGURED",
         },
         { status: 503 }
       ),
     };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError || !user) {
+  const sessionUser = await getCurrentSessionUser();
+  if (!sessionUser) {
     return {
       ok: false,
       response: NextResponse.json({ error: "Authentication required." }, { status: 401 }),
     };
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || !profile) {
-    return {
-      ok: false,
-      response: NextResponse.json({ error: "User profile not found." }, { status: 403 }),
-    };
-  }
-
-  const access = checkRoleAccess(profile as Profile, "user");
+  const profile = await ensureUserProfile(sessionUser);
+  const access = checkRoleAccess(profile, "user");
   if (!access.allowed) {
     return {
       ok: false,
@@ -81,10 +123,10 @@ export async function requireUser(): Promise<AuthGuardResult> {
   return {
     ok: true,
     ctx: {
-      userId: user.id,
-      email: user.email || profile.email,
-      profile: profile as Profile,
-      supabase,
+      userId: sessionUser.id,
+      email: sessionUser.email,
+      profile,
+      db: getDb(),
     },
   };
 }

@@ -30,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import type { AppNotification, UserRole } from "@/lib/types/database";
 
 const NAV_ITEMS = [
@@ -95,8 +95,7 @@ export function DashboardShell({
 
   async function handleLogout() {
     try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
+      await authClient.signOut();
     } finally {
       router.push("/login");
       router.refresh();

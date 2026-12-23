@@ -221,9 +221,11 @@ describe("5-Tier Subscription Plans & Cost Estimator", () => {
 });
 
 describe("Workforce API Routes Unconfigured-Env Honesty", () => {
-  it("returns 503 when Supabase is unconfigured across all new endpoints", async () => {
-    const origUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  it("returns 503 when Neon is unconfigured across all new endpoints", async () => {
+    const origDb = process.env.DATABASE_URL;
+    const origAuth = process.env.NEON_AUTH_BASE_URL;
+    delete process.env.DATABASE_URL;
+    delete process.env.NEON_AUTH_BASE_URL;
     try {
       expect((await twinsGET()).status).toBe(503);
       expect((await agentsGET()).status).toBe(503);
@@ -246,7 +248,8 @@ describe("Workforce API Routes Unconfigured-Env Honesty", () => {
         ).status
       ).toBe(503);
     } finally {
-      if (origUrl !== undefined) process.env.NEXT_PUBLIC_SUPABASE_URL = origUrl;
+      if (origDb !== undefined) process.env.DATABASE_URL = origDb;
+      if (origAuth !== undefined) process.env.NEON_AUTH_BASE_URL = origAuth;
     }
   });
 });

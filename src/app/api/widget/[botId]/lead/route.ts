@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isSupabaseAdminConfigured } from "@/lib/env";
+import { and, desc, eq } from "drizzle-orm";
+import { chatbots, conversations, getDb, leads, notifications } from "@/db";
+import { isNeonDatabaseConfigured } from "@/lib/env";
 import { widgetLeadSchema } from "@/lib/validation/schemas";
 import { checkRateLimit, getClientIp, hashIdentifier } from "@/lib/security/rate-limit";
 import { scoreLead } from "@/lib/leads/scoring";
@@ -27,7 +28,7 @@ export async function POST(
   const origin = request.headers.get("origin");
   const headers = corsHeaders(origin);
 
-  if (!isSupabaseAdminConfigured()) {
+  if (!isNeonDatabaseConfigured()) {
     return NextResponse.json(
       { error: "Lead service is not configured." },
       { status: 503, headers }
@@ -53,29 +54,31 @@ export async function POST(
     );
   }
 
-  const admin = createAdminClient();
-  const { data: bot, error: botErr } = await admin
-    .from("chatbots")
-    .select("id, owner_id, website_id, lead_capture_enabled, is_active")
-    .eq("public_bot_id", botId)
-    .single();
+  const db = getDb();
+  const [bot] = await db
+    .select()
+    .from(chatbots)
+    .where(eq(chatbots.publicBotId, botId))
+    .limit(1);
 
-  if (botErr || !bot || !bot.is_active || !bot.lead_capture_enabled) {
+  if (!bot || !bot.isActive || !bot.leadCaptureEnabled) {
     return NextResponse.json(
       { error: "Lead capture is not enabled for this chatbot." },
       { status: 404, headers }
     );
   }
 
-  // Link to active conversation if available
-  const { data: conv } = await admin
-    .from("conversations")
-    .select("id")
-    .eq("chatbot_id", bot.id)
-    .eq("visitor_session_id", parsed.data.sessionId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [conv] = await db
+    .select({ id: conversations.id })
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.chatbotId, bot.id),
+        eq(conversations.visitorSessionId, parsed.data.sessionId)
+      )
+    )
+    .orderBy(desc(conversations.createdAt))
+    .limit(1);
 
   const leadScore = scoreLead({
     name: parsed.data.name,
@@ -84,20 +87,20 @@ export async function POST(
     enquiry: parsed.data.enquiry,
   });
 
-  const { error: insertErr } = await admin.from("leads").insert({
-    owner_id: bot.owner_id,
-    website_id: bot.website_id,
-    chatbot_id: bot.id,
-    conversation_id: conv?.id ?? null,
+  await db.insert(leads).values({
+    ownerId: bot.ownerId,
+    websiteId: bot.websiteId,
+    chatbotId: bot.id,
+    conversationId: conv?.id ?? null,
     name: parsed.data.name,
     email: parsed.data.email,
     phone: parsed.data.phone || null,
     enquiry: parsed.data.enquiry,
-    consent_given: true,
-    consent_at: new Date().toISOString(),
+    consentGiven: true,
+    consentAt: new Date(),
     status: "new",
     score: leadScore.score,
-    intent_level: leadScore.intentLevel,
+    intentLevel: leadScore.intentLevel,
     history: [
       {
         at: new Date().toISOString(),
@@ -106,26 +109,19 @@ export async function POST(
     ],
   });
 
-  if (insertErr) {
-    return NextResponse.json(
-      { error: "Could not save your enquiry. Please try again." },
-      { status: 500, headers }
-    );
-  }
-
-  await admin.from("notifications").insert({
-    owner_id: bot.owner_id,
+  await db.insert(notifications).values({
+    ownerId: bot.ownerId,
     type: "lead",
     title: `New ${leadScore.intentLevel.toUpperCase()} Intent Lead: ${parsed.data.name}`,
     body: `${parsed.data.email} — ${parsed.data.enquiry.slice(0, 140)}`,
-    link_url: "/dashboard/leads",
+    linkUrl: "/dashboard/leads",
   });
 
   if (conv?.id) {
-    await admin
-      .from("conversations")
-      .update({ lead_captured: true })
-      .eq("id", conv.id);
+    await db
+      .update(conversations)
+      .set({ leadCaptured: true })
+      .where(eq(conversations.id, conv.id));
   }
 
   return NextResponse.json({ success: true }, { status: 201, headers });

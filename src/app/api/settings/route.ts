@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { profiles } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { updateSettingsSchema } from "@/lib/validation/schemas";
 import { validateWebsiteUrlSyntax } from "@/lib/security/ssrf";
+import { mapProfile } from "@/lib/db/mappers";
 
 export async function GET() {
   const auth = await requireUser();
@@ -23,16 +26,16 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const patch: Record<string, unknown> = {};
-  if (parsed.data.full_name !== undefined) patch.full_name = parsed.data.full_name;
-  if (parsed.data.business_name !== undefined) patch.business_name = parsed.data.business_name || null;
-  if (parsed.data.business_type !== undefined) patch.business_type = parsed.data.business_type || null;
-  if (parsed.data.retention_days !== undefined) patch.retention_days = parsed.data.retention_days;
+  const patch: Partial<typeof profiles.$inferInsert> = { updatedAt: new Date() };
+  if (parsed.data.full_name !== undefined) patch.fullName = parsed.data.full_name;
+  if (parsed.data.business_name !== undefined) patch.businessName = parsed.data.business_name || null;
+  if (parsed.data.business_type !== undefined) patch.businessType = parsed.data.business_type || null;
+  if (parsed.data.retention_days !== undefined) patch.retentionDays = parsed.data.retention_days;
 
   if (parsed.data.website_url !== undefined) {
     if (parsed.data.website_url.trim()) {
       try {
-        patch.website_url = validateWebsiteUrlSyntax(parsed.data.website_url).url.toString();
+        patch.websiteUrl = validateWebsiteUrlSyntax(parsed.data.website_url).url.toString();
       } catch (err) {
         return NextResponse.json(
           { error: err instanceof Error ? err.message : "Invalid website URL." },
@@ -40,20 +43,15 @@ export async function PATCH(request: Request) {
         );
       }
     } else {
-      patch.website_url = null;
+      patch.websiteUrl = null;
     }
   }
 
-  const { data, error } = await auth.ctx.supabase
-    .from("profiles")
-    .update(patch)
-    .eq("id", auth.ctx.userId)
-    .select("*")
-    .single();
+  const [updated] = await auth.ctx.db
+    .update(profiles)
+    .set(patch)
+    .where(eq(profiles.id, auth.ctx.userId))
+    .returning();
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to update settings." }, { status: 500 });
-  }
-
-  return NextResponse.json({ profile: data });
+  return NextResponse.json({ profile: mapProfile(updated) });
 }

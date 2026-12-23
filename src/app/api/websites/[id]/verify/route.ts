@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { websites } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { verifyWebsiteSchema } from "@/lib/validation/schemas";
 import { verifyWebsiteOwnership } from "@/lib/scanner/verifier";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { mapWebsite } from "@/lib/db/mappers";
 
 export async function POST(
   request: Request,
@@ -23,58 +26,43 @@ export async function POST(
   const body = await request.json().catch(() => null);
   const parsed = verifyWebsiteSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Select a valid verification method." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Select a valid verification method." }, { status: 400 });
   }
 
-  const { data: website, error } = await auth.ctx.supabase
-    .from("websites")
-    .select("*")
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .single();
+  const [website] = await auth.ctx.db
+    .select()
+    .from(websites)
+    .where(and(eq(websites.id, id), eq(websites.ownerId, auth.ctx.userId)))
+    .limit(1);
 
-  if (error || !website) {
+  if (!website) {
     return NextResponse.json({ error: "Website not found." }, { status: 404 });
   }
 
   const result = await verifyWebsiteOwnership({
-    origin: website.normalized_origin,
+    origin: website.normalizedOrigin,
     hostname: website.hostname,
-    token: website.verification_token,
+    token: website.verificationToken,
     method: parsed.data.method,
   });
 
   if (!result.verified) {
-    return NextResponse.json(
-      { verified: false, error: result.message },
-      { status: 400 }
-    );
+    return NextResponse.json({ verified: false, error: result.message }, { status: 400 });
   }
 
-  const { data: updated, error: updateErr } = await auth.ctx.supabase
-    .from("websites")
-    .update({
-      verified_at: new Date().toISOString(),
-      verification_method: result.method,
+  const [updated] = await auth.ctx.db
+    .update(websites)
+    .set({
+      verifiedAt: new Date(),
+      verificationMethod: result.method,
+      updatedAt: new Date(),
     })
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .select("*")
-    .single();
-
-  if (updateErr) {
-    return NextResponse.json(
-      { error: "Domain verified, but failed to persist status." },
-      { status: 500 }
-    );
-  }
+    .where(and(eq(websites.id, id), eq(websites.ownerId, auth.ctx.userId)))
+    .returning();
 
   return NextResponse.json({
     verified: true,
     message: result.message,
-    website: updated,
+    website: mapWebsite(updated),
   });
 }

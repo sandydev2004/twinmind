@@ -33,7 +33,7 @@ export function AuthShell({
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/15 text-sky-400">
                 <ShieldCheck className="h-4 w-4" />
               </span>
-              Tenant-isolated via Supabase Row Level Security
+              Tenant-isolated via Neon PostgreSQL &amp; Better Auth
             </div>
             <div className="flex items-center gap-3">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/15 text-sky-400">

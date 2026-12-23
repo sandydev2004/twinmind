@@ -1,24 +1,23 @@
 import { NextResponse } from "next/server";
+import { desc, eq, sql } from "drizzle-orm";
+import { digitalTwins, subscriptions } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { digitalTwinSchema } from "@/lib/validation/schemas";
 import { canAddDigitalTwin, getPlanDefinition } from "@/lib/billing/plans";
+import { mapDigitalTwin } from "@/lib/db/mappers";
 import type { PlanTier } from "@/lib/types/database";
 
 export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const { data, error } = await auth.ctx.supabase
-    .from("digital_twins")
-    .select("*")
-    .eq("owner_id", auth.ctx.userId)
-    .order("created_at", { ascending: false });
+  const rows = await auth.ctx.db
+    .select()
+    .from(digitalTwins)
+    .where(eq(digitalTwins.ownerId, auth.ctx.userId))
+    .orderBy(desc(digitalTwins.createdAt));
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to load digital twins." }, { status: 500 });
-  }
-
-  return NextResponse.json({ twins: data || [] });
+  return NextResponse.json({ twins: rows.map(mapDigitalTwin) });
 }
 
 export async function POST(request: Request) {
@@ -34,18 +33,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const { supabase, userId } = auth.ctx;
-
-  const [{ data: sub }, { count }] = await Promise.all([
-    supabase.from("subscriptions").select("plan").eq("user_id", userId).single(),
-    supabase
-      .from("digital_twins")
-      .select("*", { count: "exact", head: true })
-      .eq("owner_id", userId),
+  const { db, userId } = auth.ctx;
+  const [[sub], [countRow]] = await Promise.all([
+    db.select({ plan: subscriptions.plan }).from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(digitalTwins)
+      .where(eq(digitalTwins.ownerId, userId)),
   ]);
 
   const plan = (sub?.plan || "free") as PlanTier;
-  if (!canAddDigitalTwin(plan, count || 0)) {
+  if (!canAddDigitalTwin(plan, countRow?.count ?? 0)) {
     const def = getPlanDefinition(plan);
     return NextResponse.json(
       {
@@ -56,31 +54,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data, error } = await supabase
-    .from("digital_twins")
-    .insert({
-      owner_id: userId,
+  const [created] = await db
+    .insert(digitalTwins)
+    .values({
+      ownerId: userId,
       name: parsed.data.name,
-      avatar_url: parsed.data.avatar_url || null,
-      business_identity: parsed.data.business_identity,
+      avatarUrl: parsed.data.avatar_url || null,
+      businessIdentity: parsed.data.business_identity,
       personality: parsed.data.personality,
       instructions: parsed.data.instructions,
-      response_style: parsed.data.response_style,
-      language_preference: parsed.data.language_preference,
+      responseStyle: parsed.data.response_style,
+      languagePreference: parsed.data.language_preference,
       greeting: parsed.data.greeting,
-      response_boundaries: parsed.data.response_boundaries,
-      ai_provider: "gemini",
-      ai_model: parsed.data.ai_model,
+      responseBoundaries: parsed.data.response_boundaries,
+      aiProvider: "gemini",
+      aiModel: parsed.data.ai_model,
       temperature: parsed.data.temperature,
-      website_ids: parsed.data.website_ids,
-      is_active: parsed.data.is_active,
+      websiteIds: parsed.data.website_ids,
+      isActive: parsed.data.is_active,
     })
-    .select("*")
-    .single();
+    .returning();
 
-  if (error || !data) {
-    return NextResponse.json({ error: "Could not create Digital Twin." }, { status: 500 });
-  }
-
-  return NextResponse.json({ twin: data }, { status: 201 });
+  return NextResponse.json({ twin: mapDigitalTwin(created) }, { status: 201 });
 }

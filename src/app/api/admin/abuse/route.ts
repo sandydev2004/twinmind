@@ -1,38 +1,26 @@
 import { NextResponse } from "next/server";
+import { desc, eq } from "drizzle-orm";
+import { abuseReports, adminLogs } from "@/db";
 import { requireAdmin } from "@/lib/security/auth-guard";
-import { createAdminClient } from "@/lib/supabase/server";
 import { adminUpdateAbuseSchema } from "@/lib/validation/schemas";
-import { isSupabaseAdminConfigured } from "@/lib/env";
+import { mapAbuseReport } from "@/lib/db/mappers";
 
 export async function GET() {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json({ error: "Admin client not configured." }, { status: 503 });
-  }
-
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("abuse_reports")
-    .select("*")
-    .order("created_at", { ascending: false })
+  const rows = await auth.ctx.db
+    .select()
+    .from(abuseReports)
+    .orderBy(desc(abuseReports.createdAt))
     .limit(200);
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to load abuse reports." }, { status: 500 });
-  }
-
-  return NextResponse.json({ reports: data || [] });
+  return NextResponse.json({ reports: rows.map(mapAbuseReport) });
 }
 
 export async function PATCH(request: Request) {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
-
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json({ error: "Admin client not configured." }, { status: 503 });
-  }
 
   const body = await request.json().catch(() => null);
   const id = body?.id;
@@ -41,34 +29,29 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid abuse report update." }, { status: 400 });
   }
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("abuse_reports")
-    .update({
+  const resolved = ["resolved", "dismissed"].includes(parsed.data.status);
+  const [updated] = await auth.ctx.db
+    .update(abuseReports)
+    .set({
       status: parsed.data.status,
-      resolved_by: ["resolved", "dismissed"].includes(parsed.data.status)
-        ? auth.ctx.userId
-        : null,
-      resolved_at: ["resolved", "dismissed"].includes(parsed.data.status)
-        ? new Date().toISOString()
-        : null,
+      resolvedBy: resolved ? auth.ctx.userId : null,
+      resolvedAt: resolved ? new Date() : null,
     })
-    .eq("id", id)
-    .select("*")
-    .single();
+    .where(eq(abuseReports.id, String(id)))
+    .returning();
 
-  if (error || !data) {
+  if (!updated) {
     return NextResponse.json({ error: "Abuse report not found." }, { status: 404 });
   }
 
-  await admin.from("admin_logs").insert({
-    actor_id: auth.ctx.userId,
+  await auth.ctx.db.insert(adminLogs).values({
+    actorId: auth.ctx.userId,
     action: "abuse_report.updated",
-    target_type: "abuse_report",
-    target_id: id,
+    targetType: "abuse_report",
+    targetId: String(id),
     severity: "info",
     details: parsed.data,
   });
 
-  return NextResponse.json({ report: data });
+  return NextResponse.json({ report: mapAbuseReport(updated) });
 }

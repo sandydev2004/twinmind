@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { websites } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isGeminiConfigured, isSupabaseAdminConfigured } from "@/lib/env";
+import { isGeminiConfigured } from "@/lib/env";
 import { AiConfigurationError, generateGroundedAnswer } from "@/lib/ai/gemini";
 import { retrieveRelevantChunks } from "@/lib/rag/service";
 
@@ -25,13 +26,6 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json(
-      { error: "SUPABASE_SERVICE_ROLE_KEY is required for vector search." },
-      { status: 503 }
-    );
-  }
-
   const body = await request.json().catch(() => null);
   const parsed = querySchema.safeParse(body);
   if (!parsed.success) {
@@ -41,22 +35,20 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: website } = await auth.ctx.supabase
-    .from("websites")
-    .select("id, display_name, owner_id")
-    .eq("id", parsed.data.websiteId)
-    .eq("owner_id", auth.ctx.userId)
-    .single();
+  const [website] = await auth.ctx.db
+    .select({ id: websites.id, displayName: websites.displayName })
+    .from(websites)
+    .where(and(eq(websites.id, parsed.data.websiteId), eq(websites.ownerId, auth.ctx.userId)))
+    .limit(1);
 
   if (!website) {
     return NextResponse.json({ error: "Website not found." }, { status: 404 });
   }
 
   try {
-    const admin = createAdminClient();
-    const chunks = await retrieveRelevantChunks(admin, website.id, parsed.data.question, 6);
+    const chunks = await retrieveRelevantChunks(website.id, parsed.data.question, 6);
     const result = await generateGroundedAnswer({
-      businessName: website.display_name,
+      businessName: website.displayName,
       tone: "professional",
       language: "auto",
       chunks,

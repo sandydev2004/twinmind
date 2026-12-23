@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
@@ -9,27 +9,37 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { loginSchema } from "@/lib/validation/schemas";
-import { isGoogleOAuthEnabled, isSupabaseConfigured } from "@/lib/env";
+import { isGoogleOAuthEnabled } from "@/lib/env";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next") || "/dashboard";
   const safeNext = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/dashboard";
-  const setupRequired = searchParams.get("setup") === "required";
+  const setupRequiredParam = searchParams.get("setup") === "required";
   const callbackError = searchParams.get("error") === "auth_callback_failed";
 
-  const supabaseReady = isSupabaseConfigured();
   const googleEnabled = isGoogleOAuthEnabled();
-
+  const [setupRequired, setSetupRequired] = useState(setupRequiredParam);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(
     callbackError ? "Email verification or sign-in link expired. Please sign in again." : ""
   );
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.integrations && (!j.integrations.neonDatabase || !j.integrations.neonAuth)) {
+          setSetupRequired(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,23 +51,16 @@ function LoginForm() {
       return;
     }
 
-    if (!supabaseReady) {
-      setError(
-        "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local."
-      );
-      return;
-    }
-
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
+      const { error: signInErr } = await authClient.signIn.email({
         email: parsed.data.email,
         password: parsed.data.password,
+        callbackURL: safeNext,
       });
 
       if (signInErr) {
-        setError(signInErr.message);
+        setError(signInErr.message || "Invalid email or password.");
         return;
       }
 
@@ -72,19 +75,12 @@ function LoginForm() {
 
   async function handleGoogleLogin() {
     setError("");
-    if (!supabaseReady) {
-      setError("Supabase is not configured.");
-      return;
-    }
     try {
-      const supabase = createClient();
-      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+      const { error: oauthErr } = await authClient.signIn.social({
         provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
-        },
+        callbackURL: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
       });
-      if (oauthErr) setError(oauthErr.message);
+      if (oauthErr) setError(oauthErr.message || "Google login failed.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Google login failed.");
     }
@@ -93,14 +89,15 @@ function LoginForm() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to manage your websites, knowledge base, and chatbots."
+      subtitle="Sign in to manage your AI Digital Twins, agents, knowledge base, and workflows."
     >
-      {(setupRequired || !supabaseReady) && (
+      {setupRequired && (
         <Alert variant="warning" className="mb-4 text-xs">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
-            Configure Supabase environment variables in <code>.env.local</code> and run the SQL
-            migration in <code>supabase/migrations/001_initial_schema.sql</code> to unlock auth and dashboard data.
+            Configure <code>DATABASE_URL</code>, <code>NEON_AUTH_BASE_URL</code>, and{" "}
+            <code>NEON_AUTH_COOKIE_SECRET</code> in <code>.env.local</code> to enable Neon PostgreSQL
+            and Managed Better Auth.
           </span>
         </Alert>
       )}

@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
-import { isSupabaseConfigured } from "@/lib/env";
-import { createClient } from "@/lib/supabase/server";
-import type { UserRole } from "@/lib/types/database";
+import { getCurrentSessionUser } from "@/lib/auth/server";
+import { ensureUserProfile } from "@/lib/security/auth-guard";
+import { isNeonAuthConfigured, isNeonDatabaseConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -11,34 +11,25 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  if (!isSupabaseConfigured()) {
+  if (!isNeonAuthConfigured() || !isNeonDatabaseConfigured()) {
     redirect("/login?setup=required");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const user = await getCurrentSessionUser();
   if (!user) {
     redirect("/login?next=/dashboard");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("email, full_name, role, is_suspended")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile || profile.is_suspended) {
+  const profile = await ensureUserProfile(user);
+  if (profile.is_suspended) {
     redirect("/login");
   }
 
   return (
     <DashboardShell
-      userEmail={profile.email || user.email || ""}
+      userEmail={profile.email || user.email}
       userName={profile.full_name || "User"}
-      role={(profile.role as UserRole) || "user"}
+      role={profile.role}
     >
       {children}
     </DashboardShell>

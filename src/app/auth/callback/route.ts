@@ -1,37 +1,26 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/env";
+import { NextResponse } from "next/server";
+import { getCurrentSessionUser } from "@/lib/auth/server";
+import { ensureUserProfile } from "@/lib/security/auth-guard";
+import { isNeonAuthConfigured, isNeonDatabaseConfigured } from "@/lib/env";
 
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
-  const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/dashboard";
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 
-  if (!isSupabaseConfigured()) {
+  if (!isNeonAuthConfigured() || !isNeonDatabaseConfigured()) {
     return NextResponse.redirect(`${origin}/login?setup=required`);
   }
 
-  if (code) {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user && safeNext === "/dashboard") {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("onboarding_completed")
-          .eq("id", user.id)
-          .single();
-        if (profile && !profile.onboarding_completed) {
-          return NextResponse.redirect(`${origin}/onboarding`);
-        }
-      }
-      return NextResponse.redirect(`${origin}${safeNext}`);
-    }
+  const user = await getCurrentSessionUser();
+  if (!user) {
+    return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  const profile = await ensureUserProfile(user);
+  if (!profile.onboarding_completed && safeNext === "/dashboard") {
+    return NextResponse.redirect(`${origin}/onboarding`);
+  }
+
+  return NextResponse.redirect(`${origin}${safeNext}`);
 }

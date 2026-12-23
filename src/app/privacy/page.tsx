@@ -18,7 +18,7 @@ export default function PrivacyPage() {
           <p>
             TwinMind AI processes only website content explicitly verified and authorized by the
             domain owner. Each tenant&apos;s websites, knowledge chunks, conversations, analytics, and
-            leads are strictly isolated using Supabase Row Level Security (RLS).
+            leads are strictly isolated per user and organization inside Neon PostgreSQL.
           </p>
           <p>
             Visitor contact details submitted through the embeddable chatbot widget are collected

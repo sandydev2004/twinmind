@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { and, desc, eq, gte, ilike, lte } from "drizzle-orm";
+import { conversations } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
+import { mapConversation } from "@/lib/db/mappers";
 import { toCsv } from "@/lib/utils";
 
 export async function GET(request: NextRequest) {
@@ -13,38 +16,32 @@ export async function GET(request: NextRequest) {
   const to = searchParams.get("to");
   const format = searchParams.get("format");
 
-  let query = auth.ctx.supabase
-    .from("conversations")
-    .select("*")
-    .eq("owner_id", auth.ctx.userId)
-    .order("last_message_at", { ascending: false })
-    .limit(200);
-
-  if (unansweredOnly) query = query.eq("has_unanswered", true);
-  if (from) query = query.gte("started_at", new Date(from).toISOString());
+  const filters = [eq(conversations.ownerId, auth.ctx.userId)];
+  if (unansweredOnly) filters.push(eq(conversations.hasUnanswered, true));
+  if (from) filters.push(gte(conversations.startedAt, new Date(from)));
   if (to) {
     const endDate = new Date(to);
     endDate.setHours(23, 59, 59, 999);
-    query = query.lte("started_at", endDate.toISOString());
+    filters.push(lte(conversations.startedAt, endDate));
   }
   if (q) {
-    const safeQ = q.replace(/[,()%]/g, " ").trim();
-    if (safeQ) {
-      query = query.ilike("title", `%${safeQ}%`);
-    }
+    const safeQ = q.replace(/[%_]/g, "").trim();
+    if (safeQ) filters.push(ilike(conversations.title, `%${safeQ}%`));
   }
 
-  const { data, error } = await query;
-  if (error) {
-    return NextResponse.json({ error: "Failed to load conversations." }, { status: 500 });
-  }
+  const rows = await auth.ctx.db
+    .select()
+    .from(conversations)
+    .where(and(...filters))
+    .orderBy(desc(conversations.lastMessageAt))
+    .limit(200);
 
-  const rows = data || [];
+  const mapped = rows.map(mapConversation);
 
   if (format === "csv") {
     const csv = toCsv(
       ["ID", "Title", "Language", "Messages", "Has Unanswered", "Lead Captured", "Started At", "Last Message At"],
-      rows.map((r) => [
+      mapped.map((r) => [
         r.id,
         r.title || "",
         r.language,
@@ -65,5 +62,5 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  return NextResponse.json({ conversations: rows });
+  return NextResponse.json({ conversations: mapped });
 }

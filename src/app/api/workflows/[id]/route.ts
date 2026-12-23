@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { workflows } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { workflowSchema } from "@/lib/validation/schemas";
+import { mapWorkflow } from "@/lib/db/mappers";
 
 export async function PATCH(
   request: Request,
@@ -19,18 +22,26 @@ export async function PATCH(
     );
   }
 
-  const { data, error } = await auth.ctx.supabase
-    .from("workflows")
-    .update(parsed.data)
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .select("*")
-    .single();
+  const d = parsed.data;
+  const patch: Partial<typeof workflows.$inferInsert> = { updatedAt: new Date() };
+  if (d.name !== undefined) patch.name = d.name;
+  if (d.description !== undefined) patch.description = d.description;
+  if (d.twin_id !== undefined) patch.twinId = d.twin_id || null;
+  if (d.trigger_type !== undefined) patch.triggerType = d.trigger_type;
+  if (d.trigger_config !== undefined) patch.triggerConfig = d.trigger_config;
+  if (d.steps !== undefined) patch.steps = d.steps as unknown as Array<Record<string, unknown>>;
+  if (d.is_active !== undefined) patch.isActive = d.is_active;
 
-  if (error || !data) {
+  const [updated] = await auth.ctx.db
+    .update(workflows)
+    .set(patch)
+    .where(and(eq(workflows.id, id), eq(workflows.ownerId, auth.ctx.userId)))
+    .returning();
+
+  if (!updated) {
     return NextResponse.json({ error: "Workflow not found." }, { status: 404 });
   }
-  return NextResponse.json({ workflow: data });
+  return NextResponse.json({ workflow: mapWorkflow(updated) });
 }
 
 export async function DELETE(
@@ -41,14 +52,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
 
-  const { error } = await auth.ctx.supabase
-    .from("workflows")
-    .delete()
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId);
+  await auth.ctx.db
+    .delete(workflows)
+    .where(and(eq(workflows.id, id), eq(workflows.ownerId, auth.ctx.userId)));
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to delete workflow." }, { status: 500 });
-  }
   return NextResponse.json({ success: true });
 }

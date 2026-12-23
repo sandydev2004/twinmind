@@ -98,7 +98,7 @@ const FEATURES = [
   {
     title: "Row Level Security Isolation",
     description:
-      "Strict Supabase RLS policies, server-side role verification, backend quota checks, and zero exposed API keys.",
+      "Strict Neon PostgreSQL user & organization isolation, Managed Better Auth, backend quota checks, and zero exposed API keys.",
     icon: ShieldCheck,
   },
 ];
@@ -619,7 +619,7 @@ export function LandingPageClient() {
                   </span>
                 </Alert>
                 <p className="text-xs text-slate-400">
-                  Real counts, timestamps, and transcripts load directly from Supabase PostgreSQL once connected.
+                  Real counts, timestamps, and transcripts load directly from Neon PostgreSQL once connected.
                 </p>
               </CardContent>
             </Card>
@@ -820,7 +820,7 @@ export function LandingPageClient() {
           </div>
           <div className="mt-10 border-t border-slate-800/80 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <p>&copy; {new Date().getFullYear()} TwinMind AI. All rights reserved.</p>
-            <p>Built with Next.js, Supabase pgvector, and Google Gemini API.</p>
+            <p>Built with Next.js, Neon PostgreSQL (pgvector), Drizzle ORM, and Google Gemini API.</p>
           </div>
         </div>
       </footer>

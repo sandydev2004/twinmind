@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { and, desc, eq, gte } from "drizzle-orm";
+import { aiInsights, messages, usageLogs } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isGeminiConfigured, isSupabaseAdminConfigured } from "@/lib/env";
+import { isGeminiConfigured } from "@/lib/env";
 import { AiConfigurationError, generateBusinessInsightsFromMessages } from "@/lib/ai/gemini";
+import { mapAiInsight } from "@/lib/db/mappers";
 import { getCurrentPeriodYm } from "@/lib/utils";
 
 export async function POST() {
@@ -19,33 +21,31 @@ export async function POST() {
     );
   }
 
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json(
-      { error: "SUPABASE_SERVICE_ROLE_KEY is required to persist insight reports." },
-      { status: 503 }
-    );
-  }
-
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-  const { data: userMessages, error } = await auth.ctx.supabase
-    .from("messages")
-    .select("content, is_unanswered, created_at")
-    .eq("owner_id", auth.ctx.userId)
-    .eq("role", "user")
-    .gte("created_at", thirtyDaysAgo.toISOString())
-    .order("created_at", { ascending: false })
+  const userMsgRows = await auth.ctx.db
+    .select({
+      content: messages.content,
+      isUnanswered: messages.isUnanswered,
+      createdAt: messages.createdAt,
+    })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.ownerId, auth.ctx.userId),
+        eq(messages.role, "user"),
+        gte(messages.createdAt, thirtyDaysAgo)
+      )
+    )
+    .orderBy(desc(messages.createdAt))
     .limit(150);
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to load conversation data." }, { status: 500 });
-  }
-
-  if (!userMessages || userMessages.length === 0) {
+  if (userMsgRows.length === 0) {
     return NextResponse.json(
       {
-        error: "No recorded visitor conversations found yet. Embed your chatbot and collect real conversations first.",
+        error:
+          "No recorded visitor conversations found yet. Embed your chatbot and collect real conversations first.",
       },
       { status: 400 }
     );
@@ -53,39 +53,33 @@ export async function POST() {
 
   try {
     const summary = await generateBusinessInsightsFromMessages(
-      userMessages.map((m) => ({
+      userMsgRows.map((m) => ({
         content: m.content,
-        isUnanswered: Boolean(m.is_unanswered),
-        createdAt: m.created_at,
+        isUnanswered: Boolean(m.isUnanswered),
+        createdAt: m.createdAt.toISOString(),
       })),
       auth.ctx.profile.business_name || auth.ctx.profile.full_name || "Your Business"
     );
 
-    const admin = createAdminClient();
-    const { data: saved, error: insertErr } = await admin
-      .from("ai_insights")
-      .insert({
-        owner_id: auth.ctx.userId,
-        period_start: thirtyDaysAgo.toISOString(),
-        period_end: new Date().toISOString(),
-        conversation_count: userMessages.length,
-        summary,
+    const [saved] = await auth.ctx.db
+      .insert(aiInsights)
+      .values({
+        ownerId: auth.ctx.userId,
+        periodStart: thirtyDaysAgo,
+        periodEnd: new Date(),
+        conversationCount: userMsgRows.length,
+        summary: summary as unknown as Record<string, unknown>,
       })
-      .select("*")
-      .single();
+      .returning();
 
-    if (insertErr) {
-      throw new Error("Failed to save generated insights report.");
-    }
-
-    await admin.from("usage_logs").insert({
-      user_id: auth.ctx.userId,
-      event_type: "insight_report",
+    await auth.ctx.db.insert(usageLogs).values({
+      userId: auth.ctx.userId,
+      eventType: "insight_report",
       quantity: 1,
-      period_ym: getCurrentPeriodYm(),
+      periodYm: getCurrentPeriodYm(),
     });
 
-    return NextResponse.json({ insight: saved }, { status: 201 });
+    return NextResponse.json({ insight: mapAiInsight(saved) }, { status: 201 });
   } catch (err) {
     if (err instanceof AiConfigurationError) {
       return NextResponse.json({ error: err.message, code: err.code }, { status: 503 });

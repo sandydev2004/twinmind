@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb, subscriptions } from "@/db";
 import { verifyStripeWebhookSignature } from "@/lib/billing/providers";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isSupabaseAdminConfigured } from "@/lib/env";
+import { isNeonDatabaseConfigured } from "@/lib/env";
 import type { PlanTier } from "@/lib/types/database";
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret || !isSupabaseAdminConfigured()) {
+  if (!secret || !isNeonDatabaseConfigured()) {
     return NextResponse.json({ error: "Webhook not configured." }, { status: 503 });
   }
 
@@ -31,19 +32,24 @@ export async function POST(request: Request) {
     };
   };
 
-  const admin = createAdminClient();
+  const db = getDb();
   const obj = event.data.object;
   const userId = obj.metadata?.user_id;
   const plan = obj.metadata?.plan as PlanTier | undefined;
 
-  if (event.type === "checkout.session.completed" && userId && plan && ["starter", "pro", "business", "enterprise"].includes(plan)) {
-    const { data: existing } = await admin
-      .from("subscriptions")
-      .select("billing_history")
-      .eq("user_id", userId)
-      .single();
+  if (
+    event.type === "checkout.session.completed" &&
+    userId &&
+    plan &&
+    ["starter", "pro", "business", "enterprise"].includes(plan)
+  ) {
+    const [existing] = await db
+      .select({ billingHistory: subscriptions.billingHistory })
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId))
+      .limit(1);
 
-    const history = Array.isArray(existing?.billing_history) ? existing.billing_history : [];
+    const history = Array.isArray(existing?.billingHistory) ? existing.billingHistory : [];
     const entry = {
       id: obj.id || `stripe_${Date.now()}`,
       date: new Date().toISOString(),
@@ -57,31 +63,33 @@ export async function POST(request: Request) {
     const nextMonth = new Date();
     nextMonth.setMonth(nextMonth.getMonth() + 1);
 
-    await admin
-      .from("subscriptions")
-      .update({
+    await db
+      .update(subscriptions)
+      .set({
         plan,
         status: "active",
         provider: "stripe",
-        provider_customer_id: obj.customer || null,
-        provider_subscription_id: obj.subscription || null,
-        current_period_start: new Date().toISOString(),
-        current_period_end: nextMonth.toISOString(),
-        cancel_at_period_end: false,
-        billing_history: [entry, ...history].slice(0, 50),
+        providerCustomerId: obj.customer || null,
+        providerSubscriptionId: obj.subscription || null,
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: nextMonth,
+        cancelAtPeriodEnd: false,
+        billingHistory: [entry, ...history].slice(0, 50),
+        updatedAt: new Date(),
       })
-      .eq("user_id", userId);
+      .where(eq(subscriptions.userId, userId));
   }
 
   if (event.type === "customer.subscription.deleted" && obj.id) {
-    await admin
-      .from("subscriptions")
-      .update({
+    await db
+      .update(subscriptions)
+      .set({
         plan: "free",
         status: "canceled",
-        cancel_at_period_end: false,
+        cancelAtPeriodEnd: false,
+        updatedAt: new Date(),
       })
-      .eq("provider_subscription_id", obj.id);
+      .where(eq(subscriptions.providerSubscriptionId, obj.id));
   }
 
   return NextResponse.json({ received: true });

@@ -1,36 +1,30 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { desc, ilike, or } from "drizzle-orm";
+import { profiles } from "@/db";
 import { requireAdmin } from "@/lib/security/auth-guard";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isSupabaseAdminConfigured } from "@/lib/env";
+import { mapProfile } from "@/lib/db/mappers";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json({ error: "Admin client not configured." }, { status: 503 });
-  }
-
   const q = new URL(request.url).searchParams.get("q")?.trim() || "";
-  const admin = createAdminClient();
+  const safeQ = q.replace(/[%_]/g, "").trim();
 
-  let query = admin
-    .from("profiles")
-    .select("*")
-    .order("created_at", { ascending: false })
+  const rows = await auth.ctx.db
+    .select()
+    .from(profiles)
+    .where(
+      safeQ
+        ? or(
+            ilike(profiles.email, `%${safeQ}%`),
+            ilike(profiles.fullName, `%${safeQ}%`),
+            ilike(profiles.businessName, `%${safeQ}%`)
+          )
+        : undefined
+    )
+    .orderBy(desc(profiles.createdAt))
     .limit(200);
 
-  if (q) {
-    const safeQ = q.replace(/[,()%]/g, " ").trim();
-    if (safeQ) {
-      query = query.or(`email.ilike.%${safeQ}%,full_name.ilike.%${safeQ}%,business_name.ilike.%${safeQ}%`);
-    }
-  }
-
-  const { data, error } = await query;
-  if (error) {
-    return NextResponse.json({ error: "Failed to load users." }, { status: 500 });
-  }
-
-  return NextResponse.json({ users: data || [] });
+  return NextResponse.json({ users: rows.map(mapProfile) });
 }

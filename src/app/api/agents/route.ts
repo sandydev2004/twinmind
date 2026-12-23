@@ -1,24 +1,23 @@
 import { NextResponse } from "next/server";
+import { asc, eq } from "drizzle-orm";
+import { aiAgents } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { aiAgentSchema } from "@/lib/validation/schemas";
 import { AGENT_LIST, getAgentBlueprint } from "@/lib/agents/registry";
+import { mapAiAgent } from "@/lib/db/mappers";
 
 export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const { data, error } = await auth.ctx.supabase
-    .from("ai_agents")
-    .select("*")
-    .eq("owner_id", auth.ctx.userId)
-    .order("created_at", { ascending: true });
-
-  if (error) {
-    return NextResponse.json({ error: "Failed to load AI agents." }, { status: 500 });
-  }
+  const rows = await auth.ctx.db
+    .select()
+    .from(aiAgents)
+    .where(eq(aiAgents.ownerId, auth.ctx.userId))
+    .orderBy(asc(aiAgents.createdAt));
 
   return NextResponse.json({
-    agents: data || [],
+    agents: rows.map(mapAiAgent),
     blueprints: AGENT_LIST,
   });
 }
@@ -37,28 +36,23 @@ export async function POST(request: Request) {
   }
 
   const blueprint = getAgentBlueprint(parsed.data.agent_type);
-  const { data, error } = await auth.ctx.supabase
-    .from("ai_agents")
-    .insert({
-      owner_id: auth.ctx.userId,
-      agent_type: parsed.data.agent_type,
+  const [created] = await auth.ctx.db
+    .insert(aiAgents)
+    .values({
+      ownerId: auth.ctx.userId,
+      agentType: parsed.data.agent_type,
       name: parsed.data.name,
       description: parsed.data.description || blueprint?.description || "",
-      twin_id: parsed.data.twin_id || null,
-      system_prompt: parsed.data.system_prompt || blueprint?.systemPrompt || "",
+      twinId: parsed.data.twin_id || null,
+      systemPrompt: parsed.data.system_prompt || blueprint?.systemPrompt || "",
       permissions:
         parsed.data.permissions.length > 0
           ? parsed.data.permissions
           : blueprint?.defaultPermissions || ["knowledge:read"],
-      requires_approval_for_external: parsed.data.requires_approval_for_external,
-      is_enabled: parsed.data.is_enabled,
+      requiresApprovalForExternal: parsed.data.requires_approval_for_external,
+      isEnabled: parsed.data.is_enabled,
     })
-    .select("*")
-    .single();
+    .returning();
 
-  if (error || !data) {
-    return NextResponse.json({ error: "Could not save AI agent." }, { status: 500 });
-  }
-
-  return NextResponse.json({ agent: data }, { status: 201 });
+  return NextResponse.json({ agent: mapAiAgent(created) }, { status: 201 });
 }

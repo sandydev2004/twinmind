@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { websites } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isSupabaseAdminConfigured } from "@/lib/env";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { runFullWebsiteScan } from "@/lib/scanner/crawler";
-import type { Website } from "@/lib/types/database";
+import { mapWebsite } from "@/lib/db/mappers";
 
 export const maxDuration = 60;
 
@@ -15,13 +15,6 @@ export async function POST(
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json(
-      { error: "Server requires SUPABASE_SERVICE_ROLE_KEY to run website scans." },
-      { status: 503 }
-    );
-  }
-
   const rate = checkRateLimit(`scan:${auth.ctx.userId}`, 5, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
@@ -31,18 +24,17 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const { data: website, error } = await auth.ctx.supabase
-    .from("websites")
-    .select("*")
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .single();
+  const [website] = await auth.ctx.db
+    .select()
+    .from(websites)
+    .where(and(eq(websites.id, id), eq(websites.ownerId, auth.ctx.userId)))
+    .limit(1);
 
-  if (error || !website) {
+  if (!website) {
     return NextResponse.json({ error: "Website not found." }, { status: 404 });
   }
 
-  if (!website.verified_at) {
+  if (!website.verifiedAt) {
     return NextResponse.json(
       { error: "Please verify website ownership before enabling scanning." },
       { status: 403 }
@@ -56,7 +48,7 @@ export async function POST(
     "processing",
     "embedding",
     "indexing",
-  ].includes(website.scan_status);
+  ].includes(website.scanStatus);
 
   if (inProgress) {
     return NextResponse.json(
@@ -65,22 +57,20 @@ export async function POST(
     );
   }
 
-  const adminClient = createAdminClient();
-  const result = await runFullWebsiteScan(adminClient, website as Website);
+  const result = await runFullWebsiteScan(mapWebsite(website));
 
-  const { data: refreshed } = await auth.ctx.supabase
-    .from("websites")
-    .select("*")
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .single();
+  const [refreshed] = await auth.ctx.db
+    .select()
+    .from(websites)
+    .where(and(eq(websites.id, id), eq(websites.ownerId, auth.ctx.userId)))
+    .limit(1);
 
   if (result.status === "failed") {
     return NextResponse.json(
       {
         error: result.error || "Website scan failed.",
         result,
-        website: refreshed,
+        website: refreshed ? mapWebsite(refreshed) : null,
       },
       { status: 422 }
     );
@@ -88,6 +78,6 @@ export async function POST(
 
   return NextResponse.json({
     result,
-    website: refreshed,
+    website: refreshed ? mapWebsite(refreshed) : null,
   });
 }

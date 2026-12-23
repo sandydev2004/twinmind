@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { getDb, subscriptions } from "@/db";
 import { verifyRazorpayWebhookSignature } from "@/lib/billing/providers";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isSupabaseAdminConfigured } from "@/lib/env";
+import { isNeonDatabaseConfigured } from "@/lib/env";
 import type { PlanTier } from "@/lib/types/database";
 
 export async function POST(request: Request) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-  if (!secret || !isSupabaseAdminConfigured()) {
+  if (!secret || !isNeonDatabaseConfigured()) {
     return NextResponse.json({ error: "Webhook not configured." }, { status: 503 });
   }
 
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     };
   };
 
-  const admin = createAdminClient();
+  const db = getDb();
   const subEntity = event.payload?.subscription?.entity;
   const userId = subEntity?.notes?.user_id;
   const plan = subEntity?.notes?.plan as PlanTier | undefined;
@@ -47,13 +48,13 @@ export async function POST(request: Request) {
     plan &&
     ["starter", "pro", "business", "enterprise"].includes(plan)
   ) {
-    const { data: existing } = await admin
-      .from("subscriptions")
-      .select("billing_history")
-      .eq("user_id", userId)
-      .single();
+    const [existing] = await db
+      .select({ billingHistory: subscriptions.billingHistory })
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId))
+      .limit(1);
 
-    const history = Array.isArray(existing?.billing_history) ? existing.billing_history : [];
+    const history = Array.isArray(existing?.billingHistory) ? existing.billingHistory : [];
     const payment = event.payload?.payment?.entity;
     const entry = payment
       ? {
@@ -70,30 +71,32 @@ export async function POST(request: Request) {
     const nextMonth = new Date();
     nextMonth.setMonth(nextMonth.getMonth() + 1);
 
-    await admin
-      .from("subscriptions")
-      .update({
+    await db
+      .update(subscriptions)
+      .set({
         plan,
         status: "active",
         provider: "razorpay",
-        provider_subscription_id: subEntity?.id || null,
-        current_period_start: new Date().toISOString(),
-        current_period_end: nextMonth.toISOString(),
-        cancel_at_period_end: false,
-        billing_history: entry ? [entry, ...history].slice(0, 50) : history,
+        providerSubscriptionId: subEntity?.id || null,
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: nextMonth,
+        cancelAtPeriodEnd: false,
+        billingHistory: entry ? [entry, ...history].slice(0, 50) : history,
+        updatedAt: new Date(),
       })
-      .eq("user_id", userId);
+      .where(eq(subscriptions.userId, userId));
   }
 
   if (event.event === "subscription.cancelled" && subEntity?.id) {
-    await admin
-      .from("subscriptions")
-      .update({
+    await db
+      .update(subscriptions)
+      .set({
         plan: "free",
         status: "canceled",
-        cancel_at_period_end: false,
+        cancelAtPeriodEnd: false,
+        updatedAt: new Date(),
       })
-      .eq("provider_subscription_id", subEntity.id);
+      .where(eq(subscriptions.providerSubscriptionId, subEntity.id));
   }
 
   return NextResponse.json({ received: true });

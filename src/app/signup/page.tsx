@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
@@ -9,17 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { signupSchema } from "@/lib/validation/schemas";
-import { isGoogleOAuthEnabled, isSupabaseConfigured } from "@/lib/env";
+import { isGoogleOAuthEnabled } from "@/lib/env";
 
 function SignupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const presetUrl = searchParams.get("url") || "";
-  const supabaseReady = isSupabaseConfigured();
   const googleEnabled = isGoogleOAuthEnabled();
 
+  const [setupRequired, setSetupRequired] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,6 +27,17 @@ function SignupForm() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.integrations && (!j.integrations.neonDatabase || !j.integrations.neonAuth)) {
+          setSetupRequired(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -44,36 +55,25 @@ function SignupForm() {
       return;
     }
 
-    if (!supabaseReady) {
-      setError(
-        "Supabase credentials are not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local."
-      );
-      return;
-    }
-
     setLoading(true);
     try {
-      const supabase = createClient();
-      const origin = window.location.origin;
       const nextPath = presetUrl
         ? `/onboarding?url=${encodeURIComponent(presetUrl)}`
         : "/onboarding";
 
-      const { data, error: signUpErr } = await supabase.auth.signUp({
+      const { data, error: signUpErr } = await authClient.signUp.email({
+        name: parsed.data.fullName,
         email: parsed.data.email,
         password: parsed.data.password,
-        options: {
-          data: { full_name: parsed.data.fullName },
-          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
-        },
+        callbackURL: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
       });
 
       if (signUpErr) {
-        setError(signUpErr.message);
+        setError(signUpErr.message || "Could not create account.");
         return;
       }
 
-      if (data.session) {
+      if (data?.token) {
         router.push(nextPath);
         router.refresh();
       } else {
@@ -88,19 +88,12 @@ function SignupForm() {
 
   async function handleGoogleSignup() {
     setError("");
-    if (!supabaseReady) {
-      setError("Supabase is not configured.");
-      return;
-    }
     try {
-      const supabase = createClient();
-      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+      const { error: oauthErr } = await authClient.signIn.social({
         provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-        },
+        callbackURL: `${window.location.origin}/auth/callback?next=/onboarding`,
       });
-      if (oauthErr) setError(oauthErr.message);
+      if (oauthErr) setError(oauthErr.message || "Google sign-in failed.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Google sign-in failed.");
     }
@@ -109,14 +102,14 @@ function SignupForm() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Launch your website's AI digital twin in minutes."
+      subtitle="Launch your AI workforce powered by Neon PostgreSQL & Better Auth."
     >
-      {!supabaseReady && (
+      {setupRequired && (
         <Alert variant="warning" className="mb-4 text-xs">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
-            Supabase is not configured yet. Set environment variables from{" "}
-            <code>.env.example</code> to enable live authentication.
+            Neon Auth environment variables are not configured yet. Copy{" "}
+            <code>.env.example</code> to <code>.env.local</code> to enable live sign-up.
           </span>
         </Alert>
       )}

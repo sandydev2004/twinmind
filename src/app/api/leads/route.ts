@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { leads } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
+import { mapLead } from "@/lib/db/mappers";
 import { toCsv } from "@/lib/utils";
 
 export async function GET(request: NextRequest) {
@@ -11,34 +14,35 @@ export async function GET(request: NextRequest) {
   const status = searchParams.get("status");
   const format = searchParams.get("format");
 
-  let query = auth.ctx.supabase
-    .from("leads")
-    .select("*")
-    .eq("owner_id", auth.ctx.userId)
-    .order("created_at", { ascending: false })
-    .limit(500);
-
+  const filters = [eq(leads.ownerId, auth.ctx.userId)];
   if (status && ["new", "contacted", "qualified", "archived"].includes(status)) {
-    query = query.eq("status", status);
+    filters.push(eq(leads.status, status));
   }
   if (q) {
-    const safeQ = q.replace(/[,()%]/g, " ").trim();
+    const safeQ = q.replace(/[%_]/g, "").trim();
     if (safeQ) {
-      query = query.or(`name.ilike.%${safeQ}%,email.ilike.%${safeQ}%,enquiry.ilike.%${safeQ}%`);
+      const cond = or(
+        ilike(leads.name, `%${safeQ}%`),
+        ilike(leads.email, `%${safeQ}%`),
+        ilike(leads.enquiry, `%${safeQ}%`)
+      );
+      if (cond) filters.push(cond);
     }
   }
 
-  const { data, error } = await query;
-  if (error) {
-    return NextResponse.json({ error: "Failed to load leads." }, { status: 500 });
-  }
+  const rows = await auth.ctx.db
+    .select()
+    .from(leads)
+    .where(and(...filters))
+    .orderBy(desc(leads.createdAt))
+    .limit(500);
 
-  const rows = data || [];
+  const mapped = rows.map(mapLead);
 
   if (format === "csv") {
     const csv = toCsv(
       ["Name", "Email", "Phone", "Enquiry", "Status", "Score", "Intent", "Consent Given", "Consent At", "Conversation ID", "Created At"],
-      rows.map((r) => [
+      mapped.map((r) => [
         r.name,
         r.email,
         r.phone || "",
@@ -62,5 +66,5 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  return NextResponse.json({ leads: rows });
+  return NextResponse.json({ leads: mapped });
 }

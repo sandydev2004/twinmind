@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { isSupabaseConfigured } from "@/lib/env";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentSessionUser } from "@/lib/auth/server";
+import { ensureUserProfile } from "@/lib/security/auth-guard";
+import { isNeonAuthConfigured, isNeonDatabaseConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -10,28 +11,19 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  if (!isSupabaseConfigured()) {
+  if (!isNeonAuthConfigured() || !isNeonDatabaseConfigured()) {
     redirect("/login?setup=required");
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const user = await getCurrentSessionUser();
   if (!user) {
     redirect("/login?next=/admin");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("email, role, is_suspended")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile || profile.role !== "admin" || profile.is_suspended) {
+  const profile = await ensureUserProfile(user);
+  if (profile.role !== "admin" || profile.is_suspended) {
     redirect("/dashboard?error=forbidden");
   }
 
-  return <AdminShell adminEmail={profile.email || user.email || ""}>{children}</AdminShell>;
+  return <AdminShell adminEmail={profile.email || user.email}>{children}</AdminShell>;
 }

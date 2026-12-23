@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { leads } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { updateLeadSchema } from "@/lib/validation/schemas";
+import { mapLead } from "@/lib/db/mappers";
 
 export async function PATCH(
   request: Request,
@@ -19,22 +22,20 @@ export async function PATCH(
     );
   }
 
-  const { data, error } = await auth.ctx.supabase
-    .from("leads")
-    .update({
+  const [updated] = await auth.ctx.db
+    .update(leads)
+    .set({
       ...(parsed.data.status ? { status: parsed.data.status } : {}),
       ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes || null } : {}),
+      updatedAt: new Date(),
     })
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .select("*")
-    .single();
+    .where(and(eq(leads.id, id), eq(leads.ownerId, auth.ctx.userId)))
+    .returning();
 
-  if (error || !data) {
+  if (!updated) {
     return NextResponse.json({ error: "Lead not found." }, { status: 404 });
   }
-
-  return NextResponse.json({ lead: data });
+  return NextResponse.json({ lead: mapLead(updated) });
 }
 
 export async function DELETE(
@@ -45,15 +46,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const { error } = await auth.ctx.supabase
-    .from("leads")
-    .delete()
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId);
-
-  if (error) {
-    return NextResponse.json({ error: "Failed to delete lead." }, { status: 500 });
-  }
+  await auth.ctx.db
+    .delete(leads)
+    .where(and(eq(leads.id, id), eq(leads.ownerId, auth.ctx.userId)));
 
   return NextResponse.json({ success: true });
 }

@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { forgotPasswordSchema } from "@/lib/validation/schemas";
-import { isSupabaseConfigured } from "@/lib/env";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -27,22 +26,14 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    if (!isSupabaseConfigured()) {
-      setError("Supabase is not configured on this environment.");
-      return;
-    }
-
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
-        parsed.data.email,
-        {
-          redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
-        }
-      );
+      const { error: resetErr } = await authClient.requestPasswordReset({
+        email: parsed.data.email,
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
       if (resetErr) {
-        setError(resetErr.message);
+        setError(resetErr.message || "Could not send reset email.");
         return;
       }
       setSent(true);
@@ -63,8 +54,8 @@ export default function ForgotPasswordPage() {
           <Alert variant="success">
             <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
             <span>
-              If an account exists for <strong>{email}</strong>, a verified password reset link has
-              been sent. Check your inbox and spam folder.
+              If an account exists for <strong>{email}</strong>, a password reset link has been sent.
+              Check your inbox and spam folder.
             </span>
           </Alert>
           <Button asChild variant="outline" className="w-full">

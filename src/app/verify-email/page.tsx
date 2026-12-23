@@ -8,8 +8,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/env";
+import { authClient } from "@/lib/auth/client";
 
 function VerifyEmailInner() {
   const searchParams = useSearchParams();
@@ -25,21 +24,13 @@ function VerifyEmailInner() {
       setError("Enter your email address first.");
       return;
     }
-    if (!isSupabaseConfigured()) {
-      setError("Supabase is not configured.");
-      return;
-    }
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { error: resendErr } = await supabase.auth.resend({
-        type: "signup",
+      const { error: resendErr } = await authClient.sendVerificationEmail({
         email: email.trim(),
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-        },
+        callbackURL: `${window.location.origin}/auth/callback?next=/onboarding`,
       });
-      if (resendErr) setError(resendErr.message);
+      if (resendErr) setError(resendErr.message || "Could not resend email.");
       else setMessage("Verification email resent! Please check your inbox.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not resend email.");

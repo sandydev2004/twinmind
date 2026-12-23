@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { aiAgents } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { aiAgentSchema } from "@/lib/validation/schemas";
+import { mapAiAgent } from "@/lib/db/mappers";
 
 export async function PATCH(
   request: Request,
@@ -19,18 +22,28 @@ export async function PATCH(
     );
   }
 
-  const { data, error } = await auth.ctx.supabase
-    .from("ai_agents")
-    .update(parsed.data)
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .select("*")
-    .single();
+  const d = parsed.data;
+  const patch: Partial<typeof aiAgents.$inferInsert> = { updatedAt: new Date() };
+  if (d.name !== undefined) patch.name = d.name;
+  if (d.description !== undefined) patch.description = d.description;
+  if (d.twin_id !== undefined) patch.twinId = d.twin_id || null;
+  if (d.system_prompt !== undefined) patch.systemPrompt = d.system_prompt;
+  if (d.permissions !== undefined) patch.permissions = d.permissions;
+  if (d.requires_approval_for_external !== undefined) {
+    patch.requiresApprovalForExternal = d.requires_approval_for_external;
+  }
+  if (d.is_enabled !== undefined) patch.isEnabled = d.is_enabled;
 
-  if (error || !data) {
+  const [updated] = await auth.ctx.db
+    .update(aiAgents)
+    .set(patch)
+    .where(and(eq(aiAgents.id, id), eq(aiAgents.ownerId, auth.ctx.userId)))
+    .returning();
+
+  if (!updated) {
     return NextResponse.json({ error: "AI agent not found." }, { status: 404 });
   }
-  return NextResponse.json({ agent: data });
+  return NextResponse.json({ agent: mapAiAgent(updated) });
 }
 
 export async function DELETE(
@@ -41,14 +54,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
 
-  const { error } = await auth.ctx.supabase
-    .from("ai_agents")
-    .delete()
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId);
+  await auth.ctx.db
+    .delete(aiAgents)
+    .where(and(eq(aiAgents.id, id), eq(aiAgents.ownerId, auth.ctx.userId)));
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to delete AI agent." }, { status: 500 });
-  }
   return NextResponse.json({ success: true });
 }

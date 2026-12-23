@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { abuseReports } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { abuseReportSchema } from "@/lib/validation/schemas";
+import { mapAbuseReport } from "@/lib/db/mappers";
 
 export async function POST(request: Request) {
   const auth = await requireUser();
@@ -15,22 +17,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data, error } = await auth.ctx.supabase
-    .from("abuse_reports")
-    .insert({
-      reporter_id: auth.ctx.userId,
-      website_id: parsed.data.website_id || null,
-      target_url: parsed.data.target_url || null,
+  const [created] = await auth.ctx.db
+    .insert(abuseReports)
+    .values({
+      reporterId: auth.ctx.userId,
+      websiteId: parsed.data.website_id || null,
+      targetUrl: parsed.data.target_url || null,
       reason: parsed.data.reason,
       details: parsed.data.details || null,
       status: "open",
     })
-    .select("*")
-    .single();
+    .returning();
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to submit report." }, { status: 500 });
-  }
-
-  return NextResponse.json({ report: data }, { status: 201 });
+  return NextResponse.json({ report: mapAbuseReport(created) }, { status: 201 });
 }

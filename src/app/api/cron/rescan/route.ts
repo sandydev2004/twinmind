@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
-import { isSupabaseAdminConfigured } from "@/lib/env";
+import { and, isNotNull, lte, ne } from "drizzle-orm";
+import { getDb, websites } from "@/db";
+import { isNeonDatabaseConfigured } from "@/lib/env";
 import { runFullWebsiteScan } from "@/lib/scanner/crawler";
-import type { Website } from "@/lib/types/database";
+import { mapWebsite } from "@/lib/db/mappers";
 
 export const maxDuration = 60;
 
@@ -14,26 +15,26 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized cron trigger." }, { status: 401 });
   }
 
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json({ error: "Supabase admin not configured." }, { status: 503 });
+  if (!isNeonDatabaseConfigured()) {
+    return NextResponse.json({ error: "Neon database not configured." }, { status: 503 });
   }
 
-  const admin = createAdminClient();
-  const { data: dueWebsites, error } = await admin
-    .from("websites")
-    .select("*")
-    .neq("rescan_schedule", "manual")
-    .not("verified_at", "is", null)
-    .lte("next_scan_at", new Date().toISOString())
+  const db = getDb();
+  const dueWebsites = await db
+    .select()
+    .from(websites)
+    .where(
+      and(
+        ne(websites.rescanSchedule, "manual"),
+        isNotNull(websites.verifiedAt),
+        lte(websites.nextScanAt, new Date())
+      )
+    )
     .limit(5);
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to query scheduled rescans." }, { status: 500 });
-  }
-
   const results = [];
-  for (const site of dueWebsites || []) {
-    const res = await runFullWebsiteScan(admin, site as Website);
+  for (const site of dueWebsites) {
+    const res = await runFullWebsiteScan(mapWebsite(site));
     results.push({ websiteId: site.id, hostname: site.hostname, status: res.status });
   }
 

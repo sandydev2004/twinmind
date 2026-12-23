@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -9,12 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { resetPasswordSchema } from "@/lib/validation/schemas";
-import { isSupabaseConfigured } from "@/lib/env";
 
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token") || "";
+
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
@@ -30,23 +32,23 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    if (!isSupabaseConfigured()) {
-      setError("Supabase is not configured.");
+    if (!token) {
+      setError("Reset token is missing from the link. Please request a fresh password reset email.");
       return;
     }
 
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { error: updateErr } = await supabase.auth.updateUser({
-        password: parsed.data.password,
+      const { error: updateErr } = await authClient.resetPassword({
+        newPassword: parsed.data.password,
+        token,
       });
       if (updateErr) {
-        setError(updateErr.message);
+        setError(updateErr.message || "Could not update password.");
         return;
       }
       setSuccess(true);
-      setTimeout(() => router.push("/dashboard"), 1500);
+      setTimeout(() => router.push("/login"), 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update password.");
     } finally {
@@ -62,7 +64,7 @@ export default function ResetPasswordPage() {
       {success ? (
         <Alert variant="success">
           <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>Password updated! Redirecting you to the dashboard…</span>
+          <span>Password updated! Redirecting you to sign in…</span>
         </Alert>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -113,5 +115,13 @@ export default function ResetPasswordPage() {
         </form>
       )}
     </AuthShell>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <ResetPasswordForm />
+    </Suspense>
   );
 }

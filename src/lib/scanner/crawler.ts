@@ -9,8 +9,9 @@ import {
 import { generateEmbeddings } from "@/lib/ai/gemini";
 import { isGeminiConfigured } from "@/lib/env";
 import { getCurrentPeriodYm } from "@/lib/utils";
+import { eq } from "drizzle-orm";
+import { getDb, knowledgeChunks, usageLogs, websitePages, websites } from "@/db";
 import type { ScanStatus, Website } from "@/lib/types/database";
-import type { SupabaseClient } from "@supabase/supabase-js";
 
 export interface CrawlPageResult {
   url: string;
@@ -336,7 +337,6 @@ export async function crawlWebsiteDomain(
  * Runs a full end-to-end website scan and persists pages, chunks, embeddings, and usage logs.
  */
 export async function runFullWebsiteScan(
-  supabaseAdmin: SupabaseClient,
   website: Website
 ): Promise<{
   status: "completed" | "failed";
@@ -347,8 +347,12 @@ export async function runFullWebsiteScan(
   embeddingsGenerated: boolean;
   error?: string;
 }> {
-  const updateState = async (patch: Record<string, unknown>) => {
-    await supabaseAdmin.from("websites").update(patch).eq("id", website.id);
+  const db = getDb();
+  const updateState = async (patch: Partial<typeof websites.$inferInsert>) => {
+    await db
+      .update(websites)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(websites.id, website.id));
   };
 
   try {
@@ -357,38 +361,36 @@ export async function runFullWebsiteScan(
     }
 
     await updateState({
-      scan_status: "initializing",
-      scan_progress: 5,
-      scan_error: null,
+      scanStatus: "initializing",
+      scanProgress: 5,
+      scanError: null,
     });
 
     const crawl = await crawlWebsiteDomain(website.normalized_origin, website.url, {
       maxPages: website.max_pages || 25,
       onProgress: async (progress) => {
         await updateState({
-          scan_status: progress.status,
-          scan_progress: progress.progress,
-          pages_discovered: progress.pagesDiscovered,
-          pages_scanned: progress.pagesScanned,
-          pages_failed: progress.pagesFailed,
+          scanStatus: progress.status,
+          scanProgress: progress.progress,
+          pagesDiscovered: progress.pagesDiscovered,
+          pagesScanned: progress.pagesScanned,
+          pagesFailed: progress.pagesFailed,
         });
       },
     });
 
-    // Processing stage: remove repeated cross-page boilerplate
     await updateState({
-      scan_status: "processing",
-      scan_progress: 65,
-      pages_discovered: crawl.pagesDiscovered,
-      pages_scanned: crawl.pagesScanned,
-      pages_failed: crawl.pagesFailed,
+      scanStatus: "processing",
+      scanProgress: 65,
+      pagesDiscovered: crawl.pagesDiscovered,
+      pagesScanned: crawl.pagesScanned,
+      pagesFailed: crawl.pagesFailed,
     });
 
     const scannedOnly = crawl.pages.filter((p) => p.status === "scanned");
     const cleanedScanned = removeRepeatedBoilerplate(scannedOnly);
     const cleanedByUrl = new Map(cleanedScanned.map((p) => [p.url, p]));
 
-    // Chunk pages
     const allChunks: Array<{
       pageUrl: string;
       pageTitle: string;
@@ -416,11 +418,7 @@ export async function runFullWebsiteScan(
       );
     }
 
-    // Generate embeddings (requires GEMINI_API_KEY)
-    await updateState({
-      scan_status: "embedding",
-      scan_progress: 78,
-    });
+    await updateState({ scanStatus: "embedding", scanProgress: 78 });
 
     let embeddings: number[][] | null = null;
     if (isGeminiConfigured()) {
@@ -429,65 +427,56 @@ export async function runFullWebsiteScan(
       );
     }
 
-    // Persist website pages and knowledge chunks cleanly
-    await updateState({
-      scan_status: "indexing",
-      scan_progress: 90,
-    });
+    await updateState({ scanStatus: "indexing", scanProgress: 90 });
 
-    // Clear previous pages & chunks (cascade) before inserting fresh snapshot
-    await supabaseAdmin.from("knowledge_chunks").delete().eq("website_id", website.id);
-    await supabaseAdmin.from("website_pages").delete().eq("website_id", website.id);
+    await db.delete(knowledgeChunks).where(eq(knowledgeChunks.websiteId, website.id));
+    await db.delete(websitePages).where(eq(websitePages.websiteId, website.id));
 
-    const nowIso = new Date().toISOString();
+    const now = new Date();
     const pageIdByUrl = new Map<string, string>();
 
     const pageRows = crawl.pages.map((p) => {
       const cleaned = cleanedByUrl.get(p.url);
       const chunkCount = allChunks.filter((c) => c.pageUrl === p.url).length;
       return {
-        website_id: website.id,
-        owner_id: website.owner_id,
+        websiteId: website.id,
+        ownerId: website.owner_id,
         url: p.url,
         title: p.title,
-        content_hash: p.contentHash || null,
-        char_count: (cleaned?.text || p.text).length,
-        chunk_count: chunkCount,
-        http_status: p.httpStatus || null,
+        contentHash: p.contentHash || null,
+        charCount: (cleaned?.text || p.text).length,
+        chunkCount,
+        httpStatus: p.httpStatus || null,
         status: p.status,
-        error_message: p.errorMessage || null,
-        last_crawled_at: nowIso,
+        errorMessage: p.errorMessage || null,
+        lastCrawledAt: now,
       };
     });
 
     if (pageRows.length > 0) {
-      const { data: insertedPages, error: pageErr } = await supabaseAdmin
-        .from("website_pages")
-        .insert(pageRows)
-        .select("id, url");
+      const insertedPages = await db
+        .insert(websitePages)
+        .values(pageRows)
+        .returning({ id: websitePages.id, url: websitePages.url });
 
-      if (pageErr) {
-        throw new Error(`Failed to store scanned pages: ${pageErr.message}`);
-      }
-      for (const row of insertedPages || []) {
+      for (const row of insertedPages) {
         pageIdByUrl.set(row.url, row.id);
       }
     }
 
-    // Insert chunks in batches
     const BATCH_SIZE = 50;
     for (let i = 0; i < allChunks.length; i += BATCH_SIZE) {
       const slice = allChunks.slice(i, i + BATCH_SIZE).map((chunk, offset) => {
         const globalIdx = i + offset;
         return {
-          website_id: website.id,
-          page_id: pageIdByUrl.get(chunk.pageUrl) ?? null,
-          owner_id: website.owner_id,
-          chunk_index: chunk.chunkIndex,
+          websiteId: website.id,
+          pageId: pageIdByUrl.get(chunk.pageUrl) ?? null,
+          ownerId: website.owner_id,
+          chunkIndex: chunk.chunkIndex,
           content: chunk.content,
-          token_count: chunk.tokenCount,
-          source_url: chunk.pageUrl,
-          source_title: chunk.pageTitle,
+          tokenCount: chunk.tokenCount,
+          sourceUrl: chunk.pageUrl,
+          sourceTitle: chunk.pageTitle,
           metadata: {
             embedded: Boolean(embeddings && embeddings[globalIdx]),
           },
@@ -495,55 +484,47 @@ export async function runFullWebsiteScan(
         };
       });
 
-      const { error: chunkErr } = await supabaseAdmin
-        .from("knowledge_chunks")
-        .insert(slice);
-
-      if (chunkErr) {
-        throw new Error(`Failed to store knowledge chunks: ${chunkErr.message}`);
-      }
+      await db.insert(knowledgeChunks).values(slice);
     }
 
-    // Compute next scheduled scan
-    let nextScanAt: string | null = null;
+    let nextScanAt: Date | null = null;
     if (website.rescan_schedule !== "manual") {
       const next = new Date();
       if (website.rescan_schedule === "daily") next.setDate(next.getDate() + 1);
       else if (website.rescan_schedule === "weekly") next.setDate(next.getDate() + 7);
       else if (website.rescan_schedule === "monthly") next.setMonth(next.getMonth() + 1);
-      nextScanAt = next.toISOString();
+      nextScanAt = next;
     }
 
     await updateState({
-      scan_status: "completed",
-      scan_progress: 100,
-      scan_error: embeddings
+      scanStatus: "completed",
+      scanProgress: 100,
+      scanError: embeddings
         ? null
         : "Pages indexed, but GEMINI_API_KEY is not configured so vector embeddings were skipped.",
-      pages_discovered: crawl.pagesDiscovered,
-      pages_scanned: crawl.pagesScanned,
-      pages_failed: crawl.pagesFailed,
-      last_scan_at: nowIso,
-      next_scan_at: nextScanAt,
+      pagesDiscovered: crawl.pagesDiscovered,
+      pagesScanned: crawl.pagesScanned,
+      pagesFailed: crawl.pagesFailed,
+      lastScanAt: now,
+      nextScanAt,
     });
 
-    // Record usage logs
-    await supabaseAdmin.from("usage_logs").insert([
+    await db.insert(usageLogs).values([
       {
-        user_id: website.owner_id,
-        website_id: website.id,
-        event_type: "scan_page",
+        userId: website.owner_id,
+        websiteId: website.id,
+        eventType: "scan_page",
         quantity: Math.max(1, crawl.pagesScanned),
-        period_ym: getCurrentPeriodYm(),
+        periodYm: getCurrentPeriodYm(),
       },
       ...(embeddings
         ? [
             {
-              user_id: website.owner_id,
-              website_id: website.id,
-              event_type: "embedding",
+              userId: website.owner_id,
+              websiteId: website.id,
+              eventType: "embedding",
               quantity: embeddings.length,
-              period_ym: getCurrentPeriodYm(),
+              periodYm: getCurrentPeriodYm(),
             },
           ]
         : []),
@@ -560,9 +541,9 @@ export async function runFullWebsiteScan(
   } catch (err) {
     const message = err instanceof Error ? err.message : "Website scan failed.";
     await updateState({
-      scan_status: "failed",
-      scan_progress: 0,
-      scan_error: message,
+      scanStatus: "failed",
+      scanProgress: 0,
+      scanError: message,
     });
     return {
       status: "failed",

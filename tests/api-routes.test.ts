@@ -43,9 +43,11 @@ describe("API Route Security & Unconfigured-Env Honesty", () => {
     expect(res.status).toBe(401);
   });
 
-  it("returns 503 (never silent bypass) on protected user & admin APIs when Supabase is unconfigured", async () => {
-    const origUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  it("returns 503 (never silent bypass) on protected user & admin APIs when Neon is unconfigured", async () => {
+    const origDb = process.env.DATABASE_URL;
+    const origAuth = process.env.NEON_AUTH_BASE_URL;
+    delete process.env.DATABASE_URL;
+    delete process.env.NEON_AUTH_BASE_URL;
     try {
       const wRes = await websitesGET();
       expect(wRes.status).toBe(503);
@@ -63,7 +65,8 @@ describe("API Route Security & Unconfigured-Env Honesty", () => {
       );
       expect(botRes.status).toBe(503);
     } finally {
-      if (origUrl !== undefined) process.env.NEXT_PUBLIC_SUPABASE_URL = origUrl;
+      if (origDb !== undefined) process.env.DATABASE_URL = origDb;
+      if (origAuth !== undefined) process.env.NEON_AUTH_BASE_URL = origAuth;
     }
   });
 });

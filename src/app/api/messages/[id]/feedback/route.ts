@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { messages } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { messageFeedbackSchema } from "@/lib/validation/schemas";
 
@@ -16,16 +18,14 @@ export async function POST(
     return NextResponse.json({ error: "Feedback must be 'up' or 'down'." }, { status: 400 });
   }
 
-  const { data, error } = await auth.ctx.supabase
-    .from("messages")
-    .update({ feedback: parsed.data.feedback })
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .select("id, feedback")
-    .single();
+  const [updated] = await auth.ctx.db
+    .update(messages)
+    .set({ feedback: parsed.data.feedback })
+    .where(and(eq(messages.id, id), eq(messages.ownerId, auth.ctx.userId)))
+    .returning({ id: messages.id, feedback: messages.feedback });
 
-  if (error || !data) {
+  if (!updated) {
     return NextResponse.json({ error: "Message not found." }, { status: 404 });
   }
-  return NextResponse.json({ message: data });
+  return NextResponse.json({ message: updated });
 }

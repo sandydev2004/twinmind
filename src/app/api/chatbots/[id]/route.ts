@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { chatbots, subscriptions } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { chatbotSchema } from "@/lib/validation/schemas";
 import { canUseCustomBranding } from "@/lib/billing/plans";
+import { mapChatbot } from "@/lib/db/mappers";
 import type { PlanTier } from "@/lib/types/database";
 
 export async function GET(
@@ -12,18 +15,16 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const { data, error } = await auth.ctx.supabase
-    .from("chatbots")
-    .select("*")
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .single();
+  const [bot] = await auth.ctx.db
+    .select()
+    .from(chatbots)
+    .where(and(eq(chatbots.id, id), eq(chatbots.ownerId, auth.ctx.userId)))
+    .limit(1);
 
-  if (error || !data) {
+  if (!bot) {
     return NextResponse.json({ error: "Chatbot not found." }, { status: 404 });
   }
-
-  return NextResponse.json({ chatbot: data });
+  return NextResponse.json({ chatbot: mapChatbot(bot) });
 }
 
 export async function PATCH(
@@ -43,35 +44,47 @@ export async function PATCH(
     );
   }
 
-  const { data: sub } = await auth.ctx.supabase
-    .from("subscriptions")
-    .select("plan")
-    .eq("user_id", auth.ctx.userId)
-    .single();
+  const [sub] = await auth.ctx.db
+    .select({ plan: subscriptions.plan })
+    .from(subscriptions)
+    .where(eq(subscriptions.userId, auth.ctx.userId))
+    .limit(1);
 
   const plan = (sub?.plan || "free") as PlanTier;
-  const patch: Record<string, unknown> = { ...parsed.data };
+  const d = parsed.data;
 
-  if (patch.primary_color && !canUseCustomBranding(plan)) {
-    patch.primary_color = "#2563eb";
+  const patch: Partial<typeof chatbots.$inferInsert> = { updatedAt: new Date() };
+  if (d.website_id !== undefined) patch.websiteId = d.website_id;
+  if (d.twin_id !== undefined) patch.twinId = d.twin_id || null;
+  if (d.name !== undefined) patch.name = d.name;
+  if (d.business_name !== undefined) patch.businessName = d.business_name;
+  if (d.welcome_message !== undefined) patch.welcomeMessage = d.welcome_message;
+  if (d.primary_color !== undefined) {
+    patch.primaryColor = canUseCustomBranding(plan) ? d.primary_color : "#2563eb";
   }
-  if (patch.human_support_contact === "") {
-    patch.human_support_contact = null;
+  if (d.icon !== undefined) patch.icon = d.icon;
+  if (d.position !== undefined) patch.position = d.position;
+  if (d.language !== undefined) patch.language = d.language;
+  if (d.tone !== undefined) patch.tone = d.tone;
+  if (d.suggested_questions !== undefined) patch.suggestedQuestions = d.suggested_questions;
+  if (d.human_support_contact !== undefined) {
+    patch.humanSupportContact = d.human_support_contact || null;
   }
+  if (d.lead_capture_enabled !== undefined) patch.leadCaptureEnabled = d.lead_capture_enabled;
+  if (d.consent_text !== undefined) patch.consentText = d.consent_text;
+  if (d.allowed_origins !== undefined) patch.allowedOrigins = d.allowed_origins;
+  if (d.is_active !== undefined) patch.isActive = d.is_active;
 
-  const { data, error } = await auth.ctx.supabase
-    .from("chatbots")
-    .update(patch)
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId)
-    .select("*")
-    .single();
+  const [updated] = await auth.ctx.db
+    .update(chatbots)
+    .set(patch)
+    .where(and(eq(chatbots.id, id), eq(chatbots.ownerId, auth.ctx.userId)))
+    .returning();
 
-  if (error || !data) {
+  if (!updated) {
     return NextResponse.json({ error: "Chatbot not found or update failed." }, { status: 404 });
   }
-
-  return NextResponse.json({ chatbot: data });
+  return NextResponse.json({ chatbot: mapChatbot(updated) });
 }
 
 export async function DELETE(
@@ -82,15 +95,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const { error } = await auth.ctx.supabase
-    .from("chatbots")
-    .delete()
-    .eq("id", id)
-    .eq("owner_id", auth.ctx.userId);
-
-  if (error) {
-    return NextResponse.json({ error: "Failed to delete chatbot." }, { status: 500 });
-  }
+  await auth.ctx.db
+    .delete(chatbots)
+    .where(and(eq(chatbots.id, id), eq(chatbots.ownerId, auth.ctx.userId)));
 
   return NextResponse.json({ success: true });
 }

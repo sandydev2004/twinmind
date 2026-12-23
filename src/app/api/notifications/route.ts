@@ -1,23 +1,23 @@
 import { NextResponse } from "next/server";
+import { and, desc, eq } from "drizzle-orm";
+import { notifications } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
+import { mapNotification } from "@/lib/db/mappers";
 
 export async function GET() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const { data, error } = await auth.ctx.supabase
-    .from("notifications")
-    .select("*")
-    .eq("owner_id", auth.ctx.userId)
-    .order("created_at", { ascending: false })
+  const rows = await auth.ctx.db
+    .select()
+    .from(notifications)
+    .where(eq(notifications.ownerId, auth.ctx.userId))
+    .orderBy(desc(notifications.createdAt))
     .limit(40);
 
-  if (error) {
-    return NextResponse.json({ error: "Failed to load notifications." }, { status: 500 });
-  }
-
-  const unreadCount = (data || []).filter((n) => !n.is_read).length;
-  return NextResponse.json({ notifications: data || [], unreadCount });
+  const mapped = rows.map(mapNotification);
+  const unreadCount = mapped.filter((n) => !n.is_read).length;
+  return NextResponse.json({ notifications: mapped, unreadCount });
 }
 
 export async function PATCH(request: Request) {
@@ -27,11 +27,10 @@ export async function PATCH(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { id?: string; markAllRead?: boolean };
 
   if (body.markAllRead) {
-    await auth.ctx.supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .eq("owner_id", auth.ctx.userId)
-      .eq("is_read", false);
+    await auth.ctx.db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(and(eq(notifications.ownerId, auth.ctx.userId), eq(notifications.isRead, false)));
     return NextResponse.json({ success: true });
   }
 
@@ -39,11 +38,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Notification ID required." }, { status: 400 });
   }
 
-  await auth.ctx.supabase
-    .from("notifications")
-    .update({ is_read: true })
-    .eq("id", body.id)
-    .eq("owner_id", auth.ctx.userId);
+  await auth.ctx.db
+    .update(notifications)
+    .set({ isRead: true })
+    .where(and(eq(notifications.id, body.id), eq(notifications.ownerId, auth.ctx.userId)));
 
   return NextResponse.json({ success: true });
 }
