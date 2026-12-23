@@ -146,10 +146,10 @@ export default function AutomationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
           AI Workflow Automations
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">
           Build trigger → condition → AI processing → approval gate → notification workflows with full execution logs and retries.
         </p>
       </div>
@@ -168,25 +168,25 @@ export default function AutomationsPage() {
       )}
 
       {/* Visual Builder Blueprint */}
-      <Card className="glass-card border-blue-500/30">
+      <Card className="glass-card border-[var(--accent)]/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Plus className="h-4 w-4 text-sky-400" /> Create Automation Workflow
+            <Plus className="h-4 w-4 text-[var(--accent)]" /> Create Automation Workflow
           </CardTitle>
           <CardDescription>
             Standard safe template with human-in-the-loop approval before external actions.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-[#050a18] p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--canvas)] p-3">
             {DEFAULT_STEPS.map((s, idx) => (
               <div key={s.id} className="flex items-center gap-2">
-                <div className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs">
-                  <span className="uppercase text-[10px] text-sky-400 block">{s.type}</span>
-                  <span className="text-white font-medium">{s.label}</span>
+                <div className="rounded-lg border border-[var(--line-strong)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs">
+                  <span className="uppercase text-[10px] text-[var(--accent)] block">{s.type}</span>
+                  <span className="text-[var(--ink)] font-medium">{s.label}</span>
                 </div>
                 {idx < DEFAULT_STEPS.length - 1 && (
-                  <ArrowRight className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                  <ArrowRight className="h-3.5 w-3.5 text-[var(--ink-muted)] shrink-0" />
                 )}
               </div>
             ))}
@@ -202,7 +202,7 @@ export default function AutomationsPage() {
               <select
                 value={triggerType}
                 onChange={(e) => setTriggerType(e.target.value as Workflow["trigger_type"])}
-                className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
+                className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
               >
                 <option value="keyword_match">Keyword Match</option>
                 <option value="lead_detected">Lead Detected</option>
@@ -228,7 +228,7 @@ export default function AutomationsPage() {
       {/* Active Workflows */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-white">Your Workflows</h2>
+          <h2 className="text-lg font-semibold text-[var(--ink)]">Your Workflows</h2>
           <div className="flex items-center gap-2">
             <Input
               className="h-9 w-72 text-xs"
@@ -240,11 +240,11 @@ export default function AutomationsPage() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-400">Loading workflows…</p>
+          <p className="text-sm text-[var(--ink-secondary)]">Loading workflows…</p>
         ) : workflows.length === 0 ? (
-          <Card className="border-dashed border-slate-700">
-            <CardContent className="py-10 text-center text-sm text-slate-400 space-y-2">
-              <WorkflowIcon className="h-8 w-8 mx-auto text-slate-500" />
+          <Card className="border-dashed border-[var(--line-strong)]">
+            <CardContent className="py-10 text-center text-sm text-[var(--ink-secondary)] space-y-2">
+              <WorkflowIcon className="h-8 w-8 mx-auto text-[var(--ink-muted)]" />
               <p>No automation workflows created yet.</p>
             </CardContent>
           </Card>
@@ -254,14 +254,14 @@ export default function AutomationsPage() {
               <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-base font-semibold text-white">{wf.name}</p>
+                    <p className="text-base font-semibold text-[var(--ink)]">{wf.name}</p>
                     <Badge variant={wf.is_active ? "success" : "secondary"}>
                       {wf.is_active ? "Active" : "Paused"}
                     </Badge>
                     <Badge variant="outline">{wf.trigger_type}</Badge>
                   </div>
-                  <p className="text-xs text-slate-400">{wf.description}</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-[var(--ink-secondary)]">{wf.description}</p>
+                  <p className="text-[11px] text-[var(--ink-muted)]">
                     {wf.run_count} run(s) · Last run {formatRelativeDate(wf.last_run_at)}
                   </p>
                 </div>
@@ -279,7 +279,7 @@ export default function AutomationsPage() {
                     Run Test
                   </Button>
                   <Button size="icon" variant="ghost" onClick={() => deleteWorkflow(wf.id)}>
-                    <Trash2 className="h-4 w-4 text-red-400" />
+                    <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                   </Button>
                 </div>
               </CardContent>
@@ -296,12 +296,12 @@ export default function AutomationsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {executions.length === 0 ? (
-            <p className="text-sm text-slate-400">No workflow runs recorded yet.</p>
+            <p className="text-sm text-[var(--ink-secondary)]">No workflow runs recorded yet.</p>
           ) : (
             executions.map((ex) => (
               <div
                 key={ex.id}
-                className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 space-y-2"
+                className="rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-3.5 space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -316,7 +316,7 @@ export default function AutomationsPage() {
                     >
                       {ex.status}
                     </Badge>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-[var(--ink-secondary)]">
                       {formatRelativeDate(ex.started_at)} · Retries: {ex.retry_count}
                     </span>
                   </div>
@@ -351,12 +351,12 @@ export default function AutomationsPage() {
                   </div>
                 </div>
                 {ex.error_message && (
-                  <p className="text-xs text-red-300">{ex.error_message}</p>
+                  <p className="text-xs text-[var(--danger)]">{ex.error_message}</p>
                 )}
                 <div className="space-y-1">
                   {(ex.step_logs || []).map((log, i) => (
-                    <p key={i} className="text-[11px] text-slate-300">
-                      <span className="uppercase text-sky-400 mr-1.5">[{log.status}]</span>
+                    <p key={i} className="text-[11px] text-[var(--ink-secondary)]">
+                      <span className="uppercase text-[var(--accent)] mr-1.5">[{log.status}]</span>
                       <strong>{log.label}:</strong> {log.detail}
                     </p>
                   ))}

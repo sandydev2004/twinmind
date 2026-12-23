@@ -17,9 +17,17 @@ export type AuthGuardResult =
   | { ok: true; ctx: AuthContext }
   | { ok: false; response: NextResponse };
 
+export function isAdminRole(role: string | null | undefined): boolean {
+  return role === "admin" || role === "super_admin";
+}
+
+export function isSuperAdminRole(role: string | null | undefined): boolean {
+  return role === "super_admin";
+}
+
 export function checkRoleAccess(
   profile: Pick<Profile, "role" | "is_suspended"> | null,
-  requiredRole: "user" | "admin"
+  requiredRole: "user" | "admin" | "super_admin"
 ): { allowed: boolean; status: number; message: string } {
   if (!profile) {
     return { allowed: false, status: 401, message: "Authentication required." };
@@ -27,7 +35,10 @@ export function checkRoleAccess(
   if (profile.is_suspended) {
     return { allowed: false, status: 403, message: "Your account has been suspended." };
   }
-  if (requiredRole === "admin" && profile.role !== "admin") {
+  if (requiredRole === "super_admin" && !isSuperAdminRole(profile.role)) {
+    return { allowed: false, status: 403, message: "Super Admin privileges required." };
+  }
+  if (requiredRole === "admin" && !isAdminRole(profile.role)) {
     return { allowed: false, status: 403, message: "Admin privileges required." };
   }
   return { allowed: true, status: 200, message: "OK" };
@@ -136,6 +147,21 @@ export async function requireAdmin(): Promise<AuthGuardResult> {
   if (!result.ok) return result;
 
   const access = checkRoleAccess(result.ctx.profile, "admin");
+  if (!access.allowed) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: access.message }, { status: access.status }),
+    };
+  }
+
+  return result;
+}
+
+export async function requireSuperAdmin(): Promise<AuthGuardResult> {
+  const result = await requireUser();
+  if (!result.ok) return result;
+
+  const access = checkRoleAccess(result.ctx.profile, "super_admin");
   if (!access.allowed) {
     return {
       ok: false,

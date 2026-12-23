@@ -14,7 +14,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:verify": "node scripts/verify-neon.mjs"
+    "db:verify": "node scripts/verify-neon.mjs",
+    "admin:grant": "node scripts/grant-super-admin.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1196.0",

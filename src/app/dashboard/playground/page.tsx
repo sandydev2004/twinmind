@@ -355,10 +355,10 @@ function PlaygroundInner() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
             AI Playground &amp; Voice Chat
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[var(--ink-secondary)] mt-1">
             Real-time streaming responses powered by your Digital Twins, specialized AI agents, and verified knowledge base.
           </p>
         </div>
@@ -383,9 +383,9 @@ function PlaygroundInner() {
 
       <div className="grid gap-4 lg:grid-cols-12 min-h-[65vh]">
         {/* Sessions Sidebar */}
-        <Card className="lg:col-span-3 p-3 flex flex-col gap-3 bg-[#080f22]">
+        <Card className="lg:col-span-3 p-3 flex flex-col gap-3 bg-[var(--surface)]">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--ink-muted)]" />
             <Input
               className="pl-8 h-9 text-xs"
               value={historyQuery}
@@ -395,7 +395,7 @@ function PlaygroundInner() {
           </div>
           <div className="flex-1 overflow-y-auto space-y-1 max-h-36 lg:max-h-[55vh]">
             {filteredConversations.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-6">No saved sessions yet.</p>
+              <p className="text-xs text-[var(--ink-muted)] text-center py-6">No saved sessions yet.</p>
             ) : (
               filteredConversations.map((c) => (
                 <button
@@ -404,12 +404,12 @@ function PlaygroundInner() {
                   onClick={() => loadConversation(c.id)}
                   className={`w-full text-left rounded-xl px-3 py-2 text-xs transition-colors border ${
                     activeConvId === c.id
-                      ? "bg-blue-600/20 border-blue-500/40 text-sky-200"
-                      : "border-transparent text-slate-300 hover:bg-slate-800/70"
+                      ? "bg-[var(--accent-soft)] border-[var(--accent)]/30 text-[var(--accent-ink)]"
+                      : "border-transparent text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]"
                   }`}
                 >
                   <p className="truncate font-medium">{c.title || "Untitled session"}</p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">{c.message_count} messages</p>
+                  <p className="text-[10px] text-[var(--ink-muted)] mt-0.5">{c.message_count} messages</p>
                 </button>
               ))
             )}
@@ -417,13 +417,13 @@ function PlaygroundInner() {
         </Card>
 
         {/* Main Chat Area */}
-        <Card className="lg:col-span-9 flex flex-col bg-[#070e1f] overflow-hidden">
+        <Card className="lg:col-span-9 flex flex-col bg-[var(--surface)] overflow-hidden">
           {/* Controls Bar */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 p-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] p-3">
             <select
               value={selectedTwinId}
               onChange={(e) => setSelectedTwinId(e.target.value)}
-              className="h-9 rounded-lg border border-slate-700 bg-[#050a18] px-2.5 text-xs text-slate-100"
+              className="h-9 rounded-lg border border-[var(--line-strong)] bg-[var(--canvas)] px-2.5 text-xs text-[var(--ink)]"
             >
               <option value="">Default TwinMind AI</option>
               {twins.map((t) => (
@@ -436,7 +436,7 @@ function PlaygroundInner() {
             <select
               value={selectedAgent}
               onChange={(e) => setSelectedAgent(e.target.value)}
-              className="h-9 rounded-lg border border-slate-700 bg-[#050a18] px-2.5 text-xs text-slate-100"
+              className="h-9 rounded-lg border border-[var(--line-strong)] bg-[var(--canvas)] px-2.5 text-xs text-[var(--ink)]"
             >
               <option value="">General Workforce</option>
               {AGENT_LIST.map((a) => (
@@ -449,7 +449,7 @@ function PlaygroundInner() {
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as "auto" | "en" | "hi")}
-              className="h-9 rounded-lg border border-slate-700 bg-[#050a18] px-2.5 text-xs text-slate-100"
+              className="h-9 rounded-lg border border-[var(--line-strong)] bg-[var(--canvas)] px-2.5 text-xs text-[var(--ink)]"
             >
               <option value="auto">Auto (EN / HI)</option>
               <option value="en">English</option>
@@ -460,7 +460,7 @@ function PlaygroundInner() {
               <select
                 value={selectedVoiceUri}
                 onChange={(e) => setSelectedVoiceUri(e.target.value)}
-                className="h-9 max-w-[180px] rounded-lg border border-slate-700 bg-[#050a18] px-2.5 text-xs text-slate-100"
+                className="h-9 max-w-[180px] rounded-lg border border-[var(--line-strong)] bg-[var(--canvas)] px-2.5 text-xs text-[var(--ink)]"
                 title="Voice output selector"
               >
                 <option value="">Default Voice</option>
@@ -477,9 +477,9 @@ function PlaygroundInner() {
           <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-[55vh] min-h-[320px]">
             {messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-3">
-                <Sparkles className="h-9 w-9 text-sky-400" />
-                <p className="text-base font-semibold text-white">Start a grounded AI session</p>
-                <p className="text-xs text-slate-400 max-w-md">
+                <Sparkles className="h-9 w-9 text-[var(--accent)]" />
+                <p className="text-base font-semibold text-[var(--ink)]">Start a grounded AI session</p>
+                <p className="text-xs text-[var(--ink-secondary)] max-w-md">
                   Select a Digital Twin or specialized AI agent, type or speak in English or Hindi, and attach reference text for instant analysis.
                 </p>
               </div>
@@ -492,15 +492,15 @@ function PlaygroundInner() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 space-y-2 ${
                       m.role === "user"
-                        ? "bg-blue-600 text-white"
-                        : "bg-slate-900/90 border border-slate-800 text-slate-100"
+                        ? "bg-[var(--accent)] text-white"
+                        : "bg-[var(--surface-subtle)] border border-[var(--line)] text-[var(--ink)]"
                     }`}
                   >
                     {m.role === "assistant" ? (
                       m.content ? (
                         <MarkdownMessage content={m.content} />
                       ) : (
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
+                        <div className="flex items-center gap-2 text-xs text-[var(--ink-secondary)]">
                           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Thinking…
                         </div>
                       )
@@ -509,14 +509,14 @@ function PlaygroundInner() {
                     )}
 
                     {m.role === "assistant" && m.sources && m.sources.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800">
+                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--line)]">
                         {m.sources.map((s) => (
                           <a
                             key={s.url}
                             href={s.url.startsWith("http") ? s.url : "#"}
                             target={s.url.startsWith("http") ? "_blank" : undefined}
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-md bg-blue-500/15 border border-blue-500/30 px-2 py-0.5 text-[11px] text-sky-300"
+                            className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] border border-[var(--accent)]/30 px-2 py-0.5 text-[11px] text-[var(--accent-ink)]"
                           >
                             {s.title}
                             {s.url.startsWith("http") && <ExternalLink className="h-2.5 w-2.5" />}
@@ -526,7 +526,7 @@ function PlaygroundInner() {
                     )}
 
                     {m.role === "assistant" && m.content && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1 text-slate-400">
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[var(--ink-secondary)]">
                         <button
                           type="button"
                           onClick={() => {
@@ -534,20 +534,20 @@ function PlaygroundInner() {
                             setCopiedId(m.id);
                             setTimeout(() => setCopiedId(null), 1500);
                           }}
-                          className="p-1 rounded hover:bg-slate-800 hover:text-white"
+                          className="p-1 rounded hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
                           title="Copy response"
                         >
                           <Copy className="h-3.5 w-3.5" />
                         </button>
-                        {copiedId === m.id && <span className="text-[10px] text-emerald-400">Copied</span>}
+                        {copiedId === m.id && <span className="text-[10px] text-[var(--teal-ink)]">Copied</span>}
                         <button
                           type="button"
                           onClick={() => toggleSpeak(m)}
-                          className="p-1 rounded hover:bg-slate-800 hover:text-white"
+                          className="p-1 rounded hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
                           title="Speak response"
                         >
                           {speakingId === m.id ? (
-                            <VolumeX className="h-3.5 w-3.5 text-amber-300" />
+                            <VolumeX className="h-3.5 w-3.5 text-[var(--warning)]" />
                           ) : (
                             <Volume2 className="h-3.5 w-3.5" />
                           )}
@@ -555,7 +555,7 @@ function PlaygroundInner() {
                         <button
                           type="button"
                           onClick={() => sendFeedback(m, "up")}
-                          className={`p-1 rounded hover:bg-slate-800 ${m.feedback === "up" ? "text-emerald-400" : ""}`}
+                          className={`p-1 rounded hover:bg-[var(--surface-subtle)] ${m.feedback === "up" ? "text-[var(--teal-ink)]" : ""}`}
                           title="Helpful"
                         >
                           <ThumbsUp className="h-3.5 w-3.5" />
@@ -563,7 +563,7 @@ function PlaygroundInner() {
                         <button
                           type="button"
                           onClick={() => sendFeedback(m, "down")}
-                          className={`p-1 rounded hover:bg-slate-800 ${m.feedback === "down" ? "text-red-400" : ""}`}
+                          className={`p-1 rounded hover:bg-[var(--surface-subtle)] ${m.feedback === "down" ? "text-[var(--danger)]" : ""}`}
                           title="Needs improvement"
                         >
                           <ThumbsDown className="h-3.5 w-3.5" />
@@ -583,9 +583,9 @@ function PlaygroundInner() {
           </div>
 
           {/* Input Area */}
-          <div className="border-t border-slate-800 p-3 space-y-2 bg-[#050a18]">
+          <div className="border-t border-[var(--line)] p-3 space-y-2 bg-[var(--canvas)]">
             {attachmentName && (
-              <div className="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-1.5 text-xs text-sky-300">
+              <div className="flex items-center justify-between rounded-lg bg-[var(--surface-subtle)] px-3 py-1.5 text-xs text-[var(--accent-ink)]">
                 <span>Attached: {attachmentName}</span>
                 <button
                   type="button"
@@ -593,7 +593,7 @@ function PlaygroundInner() {
                     setAttachmentName("");
                     setAttachmentText("");
                   }}
-                  className="text-slate-400 hover:text-white"
+                  className="text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                 >
                   Remove
                 </button>
@@ -663,7 +663,7 @@ function PlaygroundInner() {
 
 export default function PlaygroundPage() {
   return (
-    <Suspense fallback={<p className="text-sm text-slate-400">Loading AI Playground…</p>}>
+    <Suspense fallback={<p className="text-sm text-[var(--ink-secondary)]">Loading AI Playground…</p>}>
       <PlaygroundInner />
     </Suspense>
   );

@@ -12,30 +12,23 @@ export function BrandLogo({
 }) {
   const inner = (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-blue-600 to-sky-400 shadow-lg shadow-blue-600/30">
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-white shadow-sm">
         <svg
-          width="20"
-          height="20"
+          width="18"
+          height="18"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
-          className="text-white"
         >
-          <path
-            d="M12 3L4.5 7.5V16.5L12 21L19.5 16.5V7.5L12 3Z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <circle cx="9.2" cy="11.5" r="2" fill="currentColor" />
-          <circle cx="14.8" cy="11.5" r="2" fill="currentColor" />
-          <path d="M11.2 11.5H12.8" stroke="currentColor" strokeWidth="1.8" />
-          <path d="M9.5 15.5C10.8 16.5 13.2 16.5 14.5 15.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor" />
+          <rect x="13" y="4" width="7" height="7" rx="2" fill="currentColor" fillOpacity="0.65" />
+          <rect x="4" y="13" width="7" height="7" rx="2" fill="currentColor" fillOpacity="0.65" />
+          <rect x="13" y="13" width="7" height="7" rx="2" fill="#2dd4bf" />
         </svg>
       </span>
       {showText && (
-        <span className="text-lg font-bold tracking-tight text-white">
-          TwinMind<span className="text-sky-400"> AI</span>
+        <span className="text-[17px] font-bold tracking-tight text-[var(--ink)] font-[var(--font-jakarta)]">
+          TwinMind<span className="text-[var(--teal-ink)] font-semibold"> AI</span>
         </span>
       )}
     </span>

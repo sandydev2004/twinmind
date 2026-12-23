@@ -45,8 +45,8 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">User Management</h1>
-        <p className="text-sm text-slate-400 mt-1">Search accounts and enforce suspensions server-side.</p>
+        <h1 className="text-2xl font-bold text-[var(--ink)]">User Management</h1>
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">Search accounts and enforce suspensions server-side.</p>
       </div>
 
       {error && (
@@ -58,7 +58,7 @@ export default function AdminUsersPage() {
 
       <div className="flex gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--ink-muted)]" />
           <Input
             className="pl-10"
             value={q}
@@ -74,7 +74,7 @@ export default function AdminUsersPage() {
       <Card>
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 text-slate-400">
+            <thead className="border-b border-[var(--line)] text-[var(--ink-secondary)]">
               <tr>
                 <th className="py-3 px-4">User</th>
                 <th className="py-3 px-3">Business</th>
@@ -83,16 +83,22 @@ export default function AdminUsersPage() {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-[var(--line)]">
               {users.map((u) => (
                 <tr key={u.id}>
                   <td className="py-3 px-4">
-                    <p className="font-medium text-white">{u.full_name || "—"}</p>
-                    <p className="text-slate-400">{u.email}</p>
+                    <p className="font-medium text-[var(--ink)]">{u.full_name || "—"}</p>
+                    <p className="text-[var(--ink-secondary)]">{u.email}</p>
                   </td>
-                  <td className="py-3 px-3 text-slate-300">{u.business_name || "—"}</td>
+                  <td className="py-3 px-3 text-[var(--ink-secondary)]">{u.business_name || "—"}</td>
                   <td className="py-3 px-3">
-                    <Badge variant={u.role === "admin" ? "warning" : "secondary"}>{u.role}</Badge>
+                    <Badge
+                      variant={
+                        u.role === "super_admin" || u.role === "admin" ? "warning" : "secondary"
+                      }
+                    >
+                      {u.role === "super_admin" ? "super admin" : u.role}
+                    </Badge>
                   </td>
                   <td className="py-3 px-3">
                     <Badge variant={u.is_suspended ? "destructive" : "success"}>

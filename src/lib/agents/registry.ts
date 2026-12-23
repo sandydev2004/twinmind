@@ -33,7 +33,7 @@ export const AGENT_BLUEPRINTS: Record<AgentType, AgentBlueprint> = {
       "Detect customer intent",
       "Escalate edge cases to humans",
     ],
-    accent: "text-sky-400",
+    accent: "text-[var(--accent)]",
   },
   sales: {
     type: "sales",
@@ -55,7 +55,7 @@ export const AGENT_BLUEPRINTS: Record<AgentType, AgentBlueprint> = {
       "Detect purchase intent",
       "Consent-first lead capture",
     ],
-    accent: "text-emerald-400",
+    accent: "text-[var(--teal-ink)]",
   },
   research: {
     type: "research",
@@ -77,7 +77,7 @@ export const AGENT_BLUEPRINTS: Record<AgentType, AgentBlueprint> = {
       "Generate structured reports",
       "Flag missing evidence",
     ],
-    accent: "text-indigo-400",
+    accent: "text-[var(--accent)]",
   },
   marketing: {
     type: "marketing",
@@ -99,7 +99,7 @@ export const AGENT_BLUEPRINTS: Record<AgentType, AgentBlueprint> = {
       "Product descriptions",
       "Email campaign drafts",
     ],
-    accent: "text-pink-400",
+    accent: "text-[var(--danger)]",
   },
   analyst: {
     type: "analyst",
@@ -143,7 +143,7 @@ export const AGENT_BLUEPRINTS: Record<AgentType, AgentBlueprint> = {
       "Document Q&A with citations",
       "Organize knowledge tags",
     ],
-    accent: "text-cyan-400",
+    accent: "text-[var(--teal-ink)]",
   },
   workflow: {
     type: "workflow",
@@ -165,7 +165,7 @@ export const AGENT_BLUEPRINTS: Record<AgentType, AgentBlueprint> = {
       "Prepare notification payloads",
       "Enforce approval gates",
     ],
-    accent: "text-violet-400",
+    accent: "text-[var(--accent)]",
   },
 };
 

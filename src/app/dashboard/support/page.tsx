@@ -51,10 +51,10 @@ export default function SupportPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
           Help &amp; Support
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">
           Quick setup checklist, troubleshooting tips, and abuse reporting.
         </p>
       </div>
@@ -62,11 +62,11 @@ export default function SupportPage() {
       <Card className="glass-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <HelpCircle className="h-4 w-4 text-sky-400" />
+            <HelpCircle className="h-4 w-4 text-[var(--accent)]" />
             Quick Setup Checklist
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2.5 text-sm text-slate-300">
+        <CardContent className="space-y-2.5 text-sm text-[var(--ink-secondary)]">
           <p>1. Connect your domain in <strong>My Websites</strong> and verify ownership via DNS TXT, HTML meta tag, or well-known file.</p>
           <p>2. Run a website scan to extract clean content, chunk it, and store pgvector embeddings.</p>
           <p>3. Create a chatbot in <strong>Chatbot Builder</strong>, customize welcome message/language/lead capture, and copy the embed script.</p>

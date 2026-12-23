@@ -19,14 +19,14 @@ export function MarkdownMessage({ content }: { content: string }) {
           return (
             <div
               key={idx}
-              className="rounded-xl border border-slate-700/80 bg-[#040812] overflow-hidden"
+              className="rounded-lg border border-[var(--line)] bg-[#141b24] text-[#eef1f5] overflow-hidden"
             >
               {lang && (
-                <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-slate-900/70">
+                <div className="px-3 py-1 text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-700/70 bg-slate-900/60">
                   {lang}
                 </div>
               )}
-              <pre className="p-3 overflow-x-auto text-xs text-sky-200 font-mono whitespace-pre">
+              <pre className="p-3 overflow-x-auto text-xs font-mono whitespace-pre">
                 <code>{code.trimEnd()}</code>
               </pre>
             </div>
@@ -66,7 +66,7 @@ function renderInline(text: string): React.ReactNode[] {
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={i} className="font-semibold text-white">
+        <strong key={i} className="font-semibold">
           {part.slice(2, -2)}
         </strong>
       );
@@ -75,7 +75,7 @@ function renderInline(text: string): React.ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded bg-slate-800/90 px-1.5 py-0.5 text-[12px] font-mono text-sky-300"
+          className="rounded bg-[var(--surface-subtle)] border border-[var(--line)] px-1.5 py-0.5 text-[12px] font-mono text-[var(--accent-ink)]"
         >
           {part.slice(1, -1)}
         </code>

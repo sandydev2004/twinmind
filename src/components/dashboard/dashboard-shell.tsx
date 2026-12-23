@@ -33,22 +33,43 @@ import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth/client";
 import type { AppNotification, UserRole } from "@/lib/types/database";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
-  { href: "/dashboard/playground", label: "AI Playground", icon: Sparkles },
-  { href: "/dashboard/twins", label: "Digital Twins", icon: Cpu },
-  { href: "/dashboard/agents", label: "AI Agents", icon: Bot },
-  { href: "/dashboard/knowledge", label: "Knowledge Base", icon: BookOpen },
-  { href: "/dashboard/chatbots", label: "Chatbots", icon: Globe },
-  { href: "/dashboard/conversations", label: "Conversations", icon: MessageSquare },
-  { href: "/dashboard/leads", label: "Leads", icon: Users },
-  { href: "/dashboard/automations", label: "Automations", icon: Workflow },
-  { href: "/dashboard/integrations", label: "Integrations", icon: Plug },
-  { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/dashboard/team", label: "Team", icon: UserPlus },
-  { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
-  { href: "/dashboard/support", label: "Help & Support", icon: HelpCircle },
+const NAV_GROUPS = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
+      { href: "/dashboard/playground", label: "AI Playground", icon: Sparkles },
+      { href: "/dashboard/twins", label: "Digital Twins", icon: Cpu },
+      { href: "/dashboard/agents", label: "AI Agents", icon: Bot },
+    ],
+  },
+  {
+    label: "Data & Channels",
+    items: [
+      { href: "/dashboard/websites", label: "Websites", icon: Globe },
+      { href: "/dashboard/knowledge", label: "Knowledge Base", icon: BookOpen },
+      { href: "/dashboard/chatbots", label: "Chatbots", icon: MessageSquare },
+      { href: "/dashboard/conversations", label: "Conversations", icon: MessageSquare },
+      { href: "/dashboard/leads", label: "Leads", icon: Users },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { href: "/dashboard/automations", label: "Workflows", icon: Workflow },
+      { href: "/dashboard/integrations", label: "Integrations", icon: Plug },
+      { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Organization",
+    items: [
+      { href: "/dashboard/team", label: "Team", icon: UserPlus },
+      { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
+      { href: "/dashboard/settings", label: "Settings", icon: Settings },
+      { href: "/dashboard/support", label: "Help & Support", icon: HelpCircle },
+    ],
+  },
 ];
 
 export function DashboardShell({
@@ -102,13 +123,20 @@ export function DashboardShell({
     }
   }
 
+  const initials = (userName || userEmail || "U")
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   const navContent = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between px-5 border-b border-slate-800/80">
+    <div className="flex h-full flex-col bg-[var(--surface)]">
+      <div className="flex h-16 items-center justify-between px-5 border-b border-[var(--line)]">
         <BrandLogo href="/dashboard" />
         <button
           type="button"
-          className="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+          className="lg:hidden rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
           onClick={() => setSidebarOpen(false)}
           aria-label="Close sidebar"
         >
@@ -116,72 +144,86 @@ export function DashboardShell({
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
-        {NAV_ITEMS.map((item) => {
-          const active = item.exact
-            ? pathname === item.href
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setSidebarOpen(false)}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
-                active
-                  ? "bg-blue-600/20 text-sky-300 border border-blue-500/30"
-                  : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-100 border border-transparent"
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Main Navigation">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="space-y-1">
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              {group.label}
+            </p>
+            {group.items.map((item) => {
+              const active = item.exact
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setSidebarOpen(false)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150",
+                    active
+                      ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                      : "text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      active ? "text-[var(--accent)]" : "text-[var(--ink-muted)]"
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
 
-        {role === "admin" && (
-          <div className="pt-3 mt-3 border-t border-slate-800/80">
+        {(role === "admin" || role === "super_admin") && (
+          <div className="pt-3 border-t border-[var(--line)]">
             <Link
               href="/admin"
               onClick={() => setSidebarOpen(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-amber-300 hover:bg-amber-500/10 border border-amber-500/20"
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[var(--warning)] bg-[var(--warning-soft)] border border-[var(--warning)]/20 hover:opacity-90 transition-opacity"
             >
               <Shield className="h-4 w-4 shrink-0" />
-              <span>Admin Panel</span>
+              <span>{role === "super_admin" ? "Super Admin Console" : "Admin Console"}</span>
             </Link>
           </div>
         )}
       </nav>
 
-      <div className="border-t border-slate-800/80 p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">{userName}</p>
-            <p className="truncate text-xs text-slate-400">{userEmail}</p>
+      <div className="border-t border-[var(--line)] p-4 space-y-3 bg-[var(--surface-subtle)]/40">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)] text-xs font-semibold border border-[var(--accent)]/20">
+            {initials}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-[var(--ink)]">{userName}</p>
+            <p className="truncate text-[11px] text-[var(--ink-muted)]">{userEmail}</p>
           </div>
-          <Badge variant={role === "admin" ? "warning" : "secondary"}>{role}</Badge>
+          <Badge variant={role === "admin" || role === "super_admin" ? "warning" : "secondary"}>
+            {role === "super_admin" ? "super admin" : role}
+          </Badge>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 justify-start"
-            onClick={handleLogout}
-          >
-            <LogOut className="h-4 w-4" />
-            Sign Out
-          </Button>
-          <ThemeToggle />
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full justify-start"
+          onClick={handleLogout}
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Sign Out
+        </Button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#050a18] text-slate-100 flex">
+    <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#070d1e] sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--surface)] sticky top-0 h-screen">
         {navContent}
       </aside>
 
@@ -189,10 +231,10 @@ export function DashboardShell({
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-[#070d1e] border-r border-slate-800 h-full">
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-[var(--surface)] border-r border-[var(--line)] h-full shadow-[var(--shadow-pop)]">
             {navContent}
           </aside>
         </div>
@@ -200,11 +242,11 @@ export function DashboardShell({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-800/80 bg-[#050a18]/90 backdrop-blur-xl px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--line)] bg-[var(--surface)]/85 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              className="lg:hidden rounded-lg p-2 text-slate-300 hover:bg-slate-800"
+              className="lg:hidden rounded-lg p-2 text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
             >
@@ -213,12 +255,16 @@ export function DashboardShell({
             <div className="lg:hidden">
               <BrandLogo href="/dashboard" />
             </div>
-            <span className="hidden lg:inline text-xs text-slate-400">
-              Enterprise AI Workforce &amp; Business Automation
-            </span>
+            <div className="hidden lg:flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--teal)]" />
+              <span className="font-medium text-[var(--ink-secondary)]">TwinMind AI</span>
+              <span>/</span>
+              <span>Enterprise Workforce Console</span>
+            </div>
           </div>
 
           <div className="relative flex items-center gap-1.5">
+            <ThemeToggle />
             <Button
               type="button"
               variant="ghost"
@@ -226,28 +272,30 @@ export function DashboardShell({
               onClick={() => setNotifOpen((prev) => !prev)}
               aria-label="Notifications"
             >
-              <Bell className="h-4 w-4 text-slate-300" />
+              <Bell className="h-4 w-4 text-[var(--ink-secondary)]" />
               {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-sky-400" />
+                <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[var(--teal)] ring-2 ring-[var(--surface)]" />
               )}
             </Button>
 
             {notifOpen && (
-              <div className="absolute right-0 top-12 w-80 max-w-[90vw] rounded-2xl border border-slate-700 bg-[#0b1326] shadow-2xl p-3 z-50 space-y-2">
+              <div className="absolute right-0 top-12 w-80 max-w-[90vw] rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-pop)] p-3 z-50 space-y-2 animate-fade-up">
                 <div className="flex items-center justify-between px-1">
-                  <p className="text-xs font-semibold text-white">Notifications</p>
+                  <p className="text-xs font-semibold text-[var(--ink)]">Notifications</p>
                   {unreadCount > 0 && (
                     <button
                       type="button"
                       onClick={markAllRead}
-                      className="text-[11px] text-sky-400 hover:underline"
+                      className="text-[11px] font-medium text-[var(--accent)] hover:underline cursor-pointer"
                     >
                       Mark all read
                     </button>
                   )}
                 </div>
                 {notifications.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-4 text-center">No notifications yet.</p>
+                  <p className="text-xs text-[var(--ink-muted)] py-6 text-center">
+                    You&apos;re all caught up.
+                  </p>
                 ) : (
                   <div className="max-h-72 overflow-y-auto space-y-1.5">
                     {notifications.slice(0, 10).map((n) => (
@@ -256,14 +304,16 @@ export function DashboardShell({
                         href={n.link_url || "/dashboard"}
                         onClick={() => setNotifOpen(false)}
                         className={cn(
-                          "block rounded-xl p-2.5 text-xs transition-colors border",
+                          "block rounded-lg p-2.5 text-xs transition-colors border",
                           n.is_read
-                            ? "border-slate-800 bg-slate-900/50 text-slate-300"
-                            : "border-blue-500/30 bg-blue-500/10 text-white"
+                            ? "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-secondary)]"
+                            : "border-[var(--accent)]/25 bg-[var(--accent-soft)] text-[var(--ink)]"
                         )}
                       >
                         <p className="font-semibold">{n.title}</p>
-                        {n.body && <p className="text-slate-400 mt-0.5 line-clamp-2">{n.body}</p>}
+                        {n.body && (
+                          <p className="text-[var(--ink-muted)] mt-0.5 line-clamp-2">{n.body}</p>
+                        )}
                       </Link>
                     ))}
                   </div>
@@ -273,7 +323,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto animate-fade-up">
           {children}
         </main>
       </div>

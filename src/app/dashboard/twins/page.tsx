@@ -108,10 +108,10 @@ export default function DigitalTwinsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
             AI Digital Twins
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[var(--ink-secondary)] mt-1">
             Create specialized business twins with custom personality, boundaries, languages, and connected knowledge sources.
           </p>
         </div>
@@ -135,10 +135,10 @@ export default function DigitalTwinsPage() {
         </Alert>
       )}
 
-      <Card className="glass-card border-blue-500/30">
+      <Card className="glass-card border-[var(--accent)]/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Plus className="h-4 w-4 text-sky-400" /> Create New AI Digital Twin
+            <Plus className="h-4 w-4 text-[var(--accent)]" /> Create New AI Digital Twin
           </CardTitle>
           <CardDescription>
             Connect websites, documents, FAQs, and custom guardrails for accurate grounded answers.
@@ -161,7 +161,7 @@ export default function DigitalTwinsPage() {
                 <select
                   value={aiModel}
                   onChange={(e) => setAiModel(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
+                  className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
                 >
                   <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Recommended / Fast)</option>
                   <option value="gemini-3.5-flash">gemini-3.5-flash (Balanced)</option>
@@ -173,7 +173,7 @@ export default function DigitalTwinsPage() {
                 <select
                   value={responseStyle}
                   onChange={(e) => setResponseStyle(e.target.value as DigitalTwin["response_style"])}
-                  className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
+                  className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
                 >
                   <option value="professional">Professional</option>
                   <option value="friendly">Friendly</option>
@@ -187,7 +187,7 @@ export default function DigitalTwinsPage() {
                 <select
                   value={languagePref}
                   onChange={(e) => setLanguagePref(e.target.value as DigitalTwin["language_preference"])}
-                  className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
+                  className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
                 >
                   <option value="auto">Auto (English &amp; Hindi)</option>
                   <option value="en">English</option>
@@ -254,8 +254,8 @@ export default function DigitalTwinsPage() {
                         onClick={() => toggleWebsite(w.id)}
                         className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                           selected
-                            ? "border-blue-500 bg-blue-500/20 text-sky-200"
-                            : "border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500"
+                            ? "border-[var(--accent)]/30 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                            : "border-[var(--line-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:border-[var(--line-strong)]"
                         }`}
                       >
                         {w.display_name} ({w.hostname})
@@ -275,12 +275,12 @@ export default function DigitalTwinsPage() {
       </Card>
 
       {loading ? (
-        <p className="text-sm text-slate-400">Loading Digital Twins…</p>
+        <p className="text-sm text-[var(--ink-secondary)]">Loading Digital Twins…</p>
       ) : twins.length === 0 ? (
-        <Card className="border-dashed border-slate-700">
-          <CardContent className="py-10 text-center text-sm text-slate-400 space-y-2">
-            <Cpu className="h-8 w-8 mx-auto text-slate-500" />
-            <p className="font-medium text-white">No AI Digital Twins created yet</p>
+        <Card className="border-dashed border-[var(--line-strong)]">
+          <CardContent className="py-10 text-center text-sm text-[var(--ink-secondary)] space-y-2">
+            <Cpu className="h-8 w-8 mx-auto text-[var(--ink-muted)]" />
+            <p className="font-medium text-[var(--ink)]">No AI Digital Twins created yet</p>
             <p className="text-xs">Use the form above to configure your first intelligent business twin.</p>
           </CardContent>
         </Card>
@@ -305,22 +305,22 @@ export default function DigitalTwinsPage() {
                     onClick={() => handleDelete(twin.id)}
                     aria-label="Delete twin"
                   >
-                    <Trash2 className="h-4 w-4 text-red-400" />
+                    <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                   </Button>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-3 text-xs text-slate-300">
+              <CardContent className="space-y-3 text-xs text-[var(--ink-secondary)]">
                 {twin.business_identity && <p className="line-clamp-2">{twin.business_identity}</p>}
-                <p className="text-slate-400">
-                  Greeting: <span className="text-slate-200">&ldquo;{twin.greeting}&rdquo;</span>
+                <p className="text-[var(--ink-secondary)]">
+                  Greeting: <span className="text-[var(--ink)]">&ldquo;{twin.greeting}&rdquo;</span>
                 </p>
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-                  <span className="text-slate-500">
+                <div className="flex items-center justify-between pt-2 border-t border-[var(--line)]">
+                  <span className="text-[var(--ink-muted)]">
                     {twin.website_ids?.length || 0} connected website(s)
                   </span>
                   <Link
                     href={`/dashboard/playground?twinId=${twin.id}`}
-                    className="text-sky-400 font-medium hover:underline"
+                    className="text-[var(--accent)] font-medium hover:underline"
                   >
                     Chat with Twin →
                   </Link>

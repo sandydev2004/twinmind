@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { adminLogs, profiles } from "@/db";
-import { requireAdmin } from "@/lib/security/auth-guard";
+import { isSuperAdminRole, requireAdmin } from "@/lib/security/auth-guard";
 import { adminUpdateUserSchema } from "@/lib/validation/schemas";
 import { mapProfile } from "@/lib/db/mappers";
 
@@ -26,6 +26,50 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid user update payload." }, { status: 400 });
   }
 
+  const [target] = await auth.ctx.db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.id, id))
+    .limit(1);
+
+  if (!target) {
+    return NextResponse.json({ error: "User not found." }, { status: 404 });
+  }
+
+  const callerIsSuper = isSuperAdminRole(auth.ctx.profile.role);
+
+  if (parsed.data.role !== undefined && !callerIsSuper) {
+    return NextResponse.json(
+      { error: "Only a Super Admin can grant or revoke admin roles." },
+      { status: 403 }
+    );
+  }
+
+  if (isSuperAdminRole(target.role) && !callerIsSuper) {
+    return NextResponse.json(
+      { error: "Only a Super Admin can modify a Super Admin account." },
+      { status: 403 }
+    );
+  }
+
+  const removingSuperAdmin =
+    isSuperAdminRole(target.role) &&
+    ((parsed.data.role !== undefined && parsed.data.role !== "super_admin") ||
+      parsed.data.is_suspended === true);
+
+  if (removingSuperAdmin) {
+    const activeSupers = await auth.ctx.db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(and(eq(profiles.role, "super_admin"), eq(profiles.isSuspended, false)));
+    if (activeSupers.length <= 1) {
+      return NextResponse.json(
+        { error: "Cannot demote or suspend the last active Super Admin." },
+        { status: 409 }
+      );
+    }
+  }
+
   const [updated] = await auth.ctx.db
     .update(profiles)
     .set({
@@ -38,17 +82,13 @@ export async function PATCH(
     .where(eq(profiles.id, id))
     .returning();
 
-  if (!updated) {
-    return NextResponse.json({ error: "User not found." }, { status: 404 });
-  }
-
   await auth.ctx.db.insert(adminLogs).values({
     actorId: auth.ctx.userId,
     action: "user.updated",
     targetType: "profile",
     targetId: id,
-    severity: parsed.data.is_suspended ? "warning" : "info",
-    details: parsed.data,
+    severity: parsed.data.is_suspended || parsed.data.role ? "warning" : "info",
+    details: { previousRole: target.role, ...parsed.data },
   });
 
   return NextResponse.json({ user: mapProfile(updated) });

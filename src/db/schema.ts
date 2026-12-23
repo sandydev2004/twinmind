@@ -29,7 +29,7 @@ export const profiles = pgTable(
     businessName: text("business_name"),
     businessType: text("business_type"),
     websiteUrl: text("website_url"),
-    role: text("role").notNull().default("user"), // 'user' | 'admin'
+    role: text("role").notNull().default("user"), // 'user' | 'admin' | 'super_admin'
     isSuspended: boolean("is_suspended").notNull().default(false),
     onboardingCompleted: boolean("onboarding_completed").notNull().default(false),
     retentionDays: integer("retention_days").notNull().default(90),

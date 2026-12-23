@@ -134,8 +134,8 @@ export default function WebsitesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">My Websites</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">My Websites</h1>
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">
           Connect authorized domains, verify ownership, and run SSRF-safe scans to build your AI knowledge base.
         </p>
       </div>
@@ -194,13 +194,13 @@ export default function WebsitesPage() {
 
       {/* Website List */}
       {loading ? (
-        <div className="text-sm text-slate-400">Loading websites…</div>
+        <div className="text-sm text-[var(--ink-secondary)]">Loading websites…</div>
       ) : websites.length === 0 ? (
-        <Card className="border-dashed border-slate-700">
+        <Card className="border-dashed border-[var(--line-strong)]">
           <CardContent className="py-12 text-center space-y-2">
-            <Globe className="h-8 w-8 mx-auto text-slate-500" />
-            <p className="text-sm font-medium text-white">No websites connected yet</p>
-            <p className="text-xs text-slate-400">Add your first website URL above to get started.</p>
+            <Globe className="h-8 w-8 mx-auto text-[var(--ink-muted)]" />
+            <p className="text-sm font-medium text-[var(--ink)]">No websites connected yet</p>
+            <p className="text-xs text-[var(--ink-secondary)]">Add your first website URL above to get started.</p>
           </CardContent>
         </Card>
       ) : (
@@ -217,7 +217,7 @@ export default function WebsitesPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold text-white truncate">
+                        <h3 className="text-base font-semibold text-[var(--ink)] truncate">
                           {site.display_name}
                         </h3>
                         {site.verified_at ? (
@@ -241,7 +241,7 @@ export default function WebsitesPage() {
                           {STATUS_LABELS[site.scan_status] || site.scan_status}
                         </Badge>
                       </div>
-                      <p className="text-xs text-slate-400 mt-1 truncate">{site.url}</p>
+                      <p className="text-xs text-[var(--ink-secondary)] mt-1 truncate">{site.url}</p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -272,7 +272,7 @@ export default function WebsitesPage() {
                         onClick={() => handleDelete(site.id, site.display_name)}
                         aria-label={`Delete ${site.display_name}`}
                       >
-                        <Trash2 className="h-4 w-4 text-red-400" />
+                        <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                       </Button>
                     </div>
                   </div>
@@ -280,12 +280,12 @@ export default function WebsitesPage() {
                   {/* Progress & Stats */}
                   <div className="space-y-2">
                     <Progress value={site.scan_progress} />
-                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-400">
-                      <span>Discovered: <strong className="text-slate-200">{site.pages_discovered}</strong></span>
-                      <span>Scanned: <strong className="text-emerald-300">{site.pages_scanned}</strong></span>
-                      <span>Failed: <strong className={site.pages_failed > 0 ? "text-red-300" : "text-slate-200"}>{site.pages_failed}</strong></span>
-                      <span>Schedule: <strong className="text-slate-200 capitalize">{site.rescan_schedule}</strong></span>
-                      <span>Last scan: <strong className="text-slate-200">{formatRelativeDate(site.last_scan_at)}</strong></span>
+                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-[var(--ink-secondary)]">
+                      <span>Discovered: <strong className="text-[var(--ink)]">{site.pages_discovered}</strong></span>
+                      <span>Scanned: <strong className="text-[var(--success)]">{site.pages_scanned}</strong></span>
+                      <span>Failed: <strong className={site.pages_failed > 0 ? "text-[var(--danger)]" : "text-[var(--ink)]"}>{site.pages_failed}</strong></span>
+                      <span>Schedule: <strong className="text-[var(--ink)] capitalize">{site.rescan_schedule}</strong></span>
+                      <span>Last scan: <strong className="text-[var(--ink)]">{formatRelativeDate(site.last_scan_at)}</strong></span>
                     </div>
                   </div>
 

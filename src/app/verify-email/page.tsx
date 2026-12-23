@@ -46,14 +46,14 @@ function VerifyEmailInner() {
     >
       <div className="space-y-4">
         <div className="flex justify-center py-2">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600/20 border border-blue-500/30 text-sky-400">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent)]/25 text-[var(--accent)]">
             <MailCheck className="h-7 w-7" />
           </span>
         </div>
-        <p className="text-sm text-slate-300 text-center leading-relaxed">
+        <p className="text-sm text-[var(--ink-secondary)] text-center leading-relaxed">
           We sent a verification link to{" "}
-          <strong className="text-white">{email || "your email address"}</strong>. Click the link
-          to continue to onboarding.
+          <strong className="text-[var(--ink)]">{email || "your email address"}</strong>. Click the
+          link to continue to onboarding.
         </p>
 
         {message && (
@@ -94,9 +94,9 @@ function VerifyEmailInner() {
           </Button>
         </div>
 
-        <p className="text-center text-sm text-slate-400 pt-2">
+        <p className="text-center text-sm text-[var(--ink-secondary)] pt-2">
           Already verified?{" "}
-          <Link href="/login" className="text-sky-400 hover:underline font-medium">
+          <Link href="/login" className="text-[var(--accent)] hover:underline font-medium">
             Sign in
           </Link>
         </p>

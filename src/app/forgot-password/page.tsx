@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell
       title="Reset your password"
-      subtitle="Enter your registered email and we will send you a password reset link."
+      subtitle="Enter your registered email and we will send you a secure reset link."
     >
       {sent ? (
         <div className="space-y-4">
@@ -55,15 +55,17 @@ export default function ForgotPasswordPage() {
             <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
             <span>
               If an account exists for <strong>{email}</strong>, a password reset link has been sent.
-              Check your inbox and spam folder.
+              Please check your inbox and spam folder.
             </span>
           </Alert>
           <Button asChild variant="outline" className="w-full">
-            <Link href="/login">Back to Sign In</Link>
+            <Link href="/login">
+              <ArrowLeft className="h-4 w-4" /> Back to Sign In
+            </Link>
           </Button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {error && (
             <Alert variant="destructive" className="text-xs">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -75,13 +77,14 @@ export default function ForgotPasswordPage() {
             <Input
               id="email"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.com"
               required
             />
           </div>
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -91,9 +94,9 @@ export default function ForgotPasswordPage() {
               "Send Reset Link"
             )}
           </Button>
-          <p className="text-center text-sm text-slate-400">
-            <Link href="/login" className="text-sky-400 hover:underline">
-              Back to Sign In
+          <p className="text-center text-sm text-[var(--ink-secondary)]">
+            <Link href="/login" className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline font-medium">
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Sign In
             </Link>
           </p>
         </form>

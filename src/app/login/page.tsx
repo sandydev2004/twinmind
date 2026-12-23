@@ -7,17 +7,21 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { useToast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth/client";
 import { loginSchema } from "@/lib/validation/schemas";
 import { isGoogleOAuthEnabled } from "@/lib/env";
 
 function LoginForm() {
   const router = useRouter();
+  const { toast } = useToast();
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next") || "/dashboard";
-  const safeNext = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/dashboard";
+  const safeNext =
+    nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/dashboard";
   const setupRequiredParam = searchParams.get("setup") === "required";
   const callbackError = searchParams.get("error") === "auth_callback_failed";
 
@@ -25,12 +29,17 @@ function LoginForm() {
   const [setupRequired, setSetupRequired] = useState(setupRequiredParam);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState(
     callbackError ? "Email verification or sign-in link expired. Please sign in again." : ""
   );
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    // Restore remembered email hint only (never stores passwords)
+    const remembered = window.localStorage.getItem("tm_remembered_email");
+    if (remembered) setEmail(remembered);
+
     fetch("/api/health")
       .then((r) => r.json())
       .then((j) => {
@@ -56,6 +65,7 @@ function LoginForm() {
       const { error: signInErr } = await authClient.signIn.email({
         email: parsed.data.email,
         password: parsed.data.password,
+        rememberMe,
         callbackURL: safeNext,
       });
 
@@ -64,6 +74,13 @@ function LoginForm() {
         return;
       }
 
+      if (rememberMe) {
+        window.localStorage.setItem("tm_remembered_email", parsed.data.email);
+      } else {
+        window.localStorage.removeItem("tm_remembered_email");
+      }
+
+      toast({ title: "Signed in", description: "Welcome back to TwinMind AI.", tone: "success" });
       router.push(safeNext);
       router.refresh();
     } catch (err) {
@@ -89,7 +106,7 @@ function LoginForm() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to manage your AI Digital Twins, agents, knowledge base, and workflows."
+      subtitle="Sign in to access your AI Digital Twins, agents, and automation workspace."
     >
       {setupRequired && (
         <Alert variant="warning" className="mb-4 text-xs">
@@ -109,12 +126,13 @@ function LoginForm() {
         </Alert>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email address</Label>
+          <Label htmlFor="email">Work email</Label>
           <Input
             id="email"
             type="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
@@ -125,13 +143,16 @@ function LoginForm() {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="password">Password</Label>
-            <Link href="/forgot-password" className="text-xs text-sky-400 hover:underline">
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-[var(--accent)] hover:underline"
+            >
               Forgot password?
             </Link>
           </div>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
@@ -139,7 +160,17 @@ function LoginForm() {
           />
         </div>
 
-        <Button type="submit" className="w-full" disabled={loading}>
+        <label className="flex items-center gap-2 text-xs text-[var(--ink-secondary)] cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className="h-4 w-4 rounded border-[var(--line-strong)] accent-[var(--accent)] cursor-pointer"
+          />
+          <span>Remember me on this device</span>
+        </label>
+
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -153,20 +184,20 @@ function LoginForm() {
 
       {googleEnabled && (
         <>
-          <div className="my-5 flex items-center gap-3 text-xs text-slate-500">
-            <span className="h-px flex-1 bg-slate-800" />
+          <div className="my-5 flex items-center gap-3 text-[11px] font-medium text-[var(--ink-muted)]">
+            <span className="h-px flex-1 bg-[var(--line)]" />
             OR
-            <span className="h-px flex-1 bg-slate-800" />
+            <span className="h-px flex-1 bg-[var(--line)]" />
           </div>
-          <Button type="button" variant="outline" className="w-full" onClick={handleGoogleLogin}>
+          <Button type="button" variant="outline" size="lg" className="w-full" onClick={handleGoogleLogin}>
             Continue with Google
           </Button>
         </>
       )}
 
-      <p className="mt-6 text-center text-sm text-slate-400">
+      <p className="mt-6 text-center text-sm text-[var(--ink-secondary)]">
         New to TwinMind AI?{" "}
-        <Link href="/signup" className="text-sky-400 hover:underline font-medium">
+        <Link href="/signup" className="text-[var(--accent)] hover:underline font-medium">
           Create an account
         </Link>
       </p>

@@ -221,10 +221,10 @@ export default function ChatbotsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
             AI Chatbot Builder
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[var(--ink-secondary)] mt-1">
             Customize appearance, tone, English/Hindi language, consent-first lead capture, and embed snippets.
           </p>
         </div>
@@ -256,11 +256,11 @@ export default function ChatbotsPage() {
               onClick={() => loadIntoForm(bot)}
               className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm cursor-pointer transition-colors ${
                 selectedId === bot.id
-                  ? "border-blue-500 bg-blue-600/20 text-white"
-                  : "border-slate-800 bg-[#0b1326] text-slate-300 hover:border-slate-700"
+                  ? "border-[var(--accent)]/30 bg-[var(--accent-soft)] text-[var(--ink)]"
+                  : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--line-strong)]"
               }`}
             >
-              <Bot className="h-4 w-4 text-sky-400" />
+              <Bot className="h-4 w-4 text-[var(--accent)]" />
               {bot.name}
               <Badge variant={bot.is_active ? "success" : "secondary"}>
                 {bot.is_active ? "Live" : "Paused"}
@@ -282,7 +282,7 @@ export default function ChatbotsPage() {
             </div>
             {selectedId && (
               <Button variant="ghost" size="icon" onClick={() => handleDelete(selectedId)}>
-                <Trash2 className="h-4 w-4 text-red-400" />
+                <Trash2 className="h-4 w-4 text-[var(--danger)]" />
               </Button>
             )}
           </CardHeader>
@@ -295,7 +295,7 @@ export default function ChatbotsPage() {
                     value={form.website_id}
                     onChange={(e) => setForm({ ...form, website_id: e.target.value })}
                     required
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
+                    className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
                   >
                     <option value="">Select website…</option>
                     {websites.map((w) => (
@@ -328,7 +328,7 @@ export default function ChatbotsPage() {
                       type="color"
                       value={form.primary_color}
                       onChange={(e) => setForm({ ...form, primary_color: e.target.value })}
-                      className="h-10 w-12 rounded-lg border border-slate-700 bg-transparent cursor-pointer"
+                      className="h-10 w-12 rounded-lg border border-[var(--line-strong)] bg-transparent cursor-pointer"
                     />
                     <Input
                       value={form.primary_color}
@@ -353,7 +353,7 @@ export default function ChatbotsPage() {
                   <select
                     value={form.icon}
                     onChange={(e) => setForm({ ...form, icon: e.target.value as FormState["icon"] })}
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+                    className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
                   >
                     <option value="sparkles">Sparkles</option>
                     <option value="bot">Robot</option>
@@ -370,7 +370,7 @@ export default function ChatbotsPage() {
                     onChange={(e) =>
                       setForm({ ...form, position: e.target.value as FormState["position"] })
                     }
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+                    className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
                   >
                     <option value="bottom-right">Bottom Right</option>
                     <option value="bottom-left">Bottom Left</option>
@@ -383,7 +383,7 @@ export default function ChatbotsPage() {
                     onChange={(e) =>
                       setForm({ ...form, language: e.target.value as FormState["language"] })
                     }
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+                    className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
                   >
                     <option value="auto">Auto (EN + HI)</option>
                     <option value="en">English</option>
@@ -395,7 +395,7 @@ export default function ChatbotsPage() {
                   <select
                     value={form.tone}
                     onChange={(e) => setForm({ ...form, tone: e.target.value as FormState["tone"] })}
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+                    className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
                   >
                     <option value="professional">Professional</option>
                     <option value="friendly">Friendly</option>
@@ -432,10 +432,10 @@ export default function ChatbotsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 p-3.5">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-3.5">
                 <div>
-                  <p className="text-sm font-medium text-white">Enable Lead Capture</p>
-                  <p className="text-xs text-slate-400">Requires explicit visitor consent before submission</p>
+                  <p className="text-sm font-medium text-[var(--ink)]">Enable Lead Capture</p>
+                  <p className="text-xs text-[var(--ink-secondary)]">Requires explicit visitor consent before submission</p>
                 </div>
                 <Switch
                   checked={form.lead_capture_enabled}
@@ -454,10 +454,10 @@ export default function ChatbotsPage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 p-3.5">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-3.5">
                 <div>
-                  <p className="text-sm font-medium text-white">Chatbot Active</p>
-                  <p className="text-xs text-slate-400">Pause to temporarily disable public embed responses</p>
+                  <p className="text-sm font-medium text-[var(--ink)]">Chatbot Active</p>
+                  <p className="text-xs text-[var(--ink-secondary)]">Pause to temporarily disable public embed responses</p>
                 </div>
                 <Switch
                   checked={form.is_active}
@@ -475,17 +475,17 @@ export default function ChatbotsPage() {
 
         {/* Live Preview + Embed Snippet */}
         <div className="lg:col-span-5 space-y-6">
-          <Card className="overflow-hidden border-slate-700/80">
-            <CardHeader className="py-3 px-4 border-b border-slate-800 flex flex-row items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <Card className="overflow-hidden border-[var(--line-strong)]">
+            <CardHeader className="py-3 px-4 border-b border-[var(--line)] flex flex-row items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
                 Live Preview
               </span>
               <Badge variant="default">{form.position}</Badge>
             </CardHeader>
-            <div className="p-4 bg-[#040814]">
-              <div className="rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+            <div className="p-4 bg-[var(--surface-subtle)]">
+              <div className="rounded-2xl overflow-hidden border border-[var(--line)] shadow-2xl">
                 <div
-                  className="p-4 text-white flex items-center justify-between"
+                  className="p-4 text-[var(--ink)] flex items-center justify-between"
                   style={{
                     background: `linear-gradient(135deg, ${form.primary_color}, #0f172a)`,
                   }}
@@ -505,26 +505,26 @@ export default function ChatbotsPage() {
                   </div>
                 </div>
                 <div className="bg-[#070d1a] p-4 space-y-3 min-h-[200px]">
-                  <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-[#131f38] border border-slate-700/60 px-3.5 py-2.5 text-xs text-slate-200 leading-relaxed">
+                  <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-[#131f38] border border-[var(--line-strong)] px-3.5 py-2.5 text-xs text-[var(--ink)] leading-relaxed">
                     {form.welcome_message}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {suggestedPreview.map((q) => (
                       <span
                         key={q}
-                        className="rounded-full border border-blue-500/35 bg-blue-500/10 px-2.5 py-1 text-[11px] text-sky-200"
+                        className="rounded-full border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] text-[var(--accent-ink)]"
                       >
                         {q}
                       </span>
                     ))}
                   </div>
                 </div>
-                <div className="bg-[#0b1222] border-t border-slate-800 p-2.5 flex items-center gap-2">
-                  <div className="flex-1 rounded-lg bg-[#050a18] border border-slate-800 px-3 py-2 text-xs text-slate-500">
+                <div className="bg-[#0b1222] border-t border-[var(--line)] p-2.5 flex items-center gap-2">
+                  <div className="flex-1 rounded-lg bg-[var(--canvas)] border border-[var(--line)] px-3 py-2 text-xs text-[var(--ink-muted)]">
                     Type your question…
                   </div>
                   <span
-                    className="h-8 w-8 rounded-lg flex items-center justify-center text-white"
+                    className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--ink)]"
                     style={{ backgroundColor: form.primary_color }}
                   >
                     <Send className="h-3.5 w-3.5" />
@@ -541,8 +541,8 @@ export default function ChatbotsPage() {
                 <CardDescription>Copy this snippet to install your self-hosted widget.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="relative rounded-xl bg-[#040814] border border-slate-800 p-3.5">
-                  <pre className="text-xs text-sky-300 overflow-x-auto">{embedScript}</pre>
+                <div className="relative rounded-xl bg-[var(--surface-subtle)] border border-[var(--line)] p-3.5">
+                  <pre className="text-xs text-[var(--accent-ink)] overflow-x-auto">{embedScript}</pre>
                   <Button
                     size="icon"
                     variant="secondary"
@@ -570,7 +570,7 @@ export default function ChatbotsPage() {
                       </Button>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-300 rounded-xl bg-slate-900/70 p-3 leading-relaxed">
+                  <p className="text-xs text-[var(--ink-secondary)] rounded-xl bg-[var(--surface-subtle)] p-3 leading-relaxed">
                     {installGuide[platform]}
                   </p>
                 </div>

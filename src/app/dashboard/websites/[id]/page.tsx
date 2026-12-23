@@ -122,7 +122,7 @@ export default function WebsiteDetailPage({
     navigator.clipboard.writeText(text).then(() => setNotice("Copied to clipboard."));
   }
 
-  if (loading) return <div className="text-sm text-slate-400">Loading website details…</div>;
+  if (loading) return <div className="text-sm text-[var(--ink-secondary)]">Loading website details…</div>;
   if (!website) {
     return (
       <div className="space-y-4">
@@ -145,11 +145,11 @@ export default function WebsiteDetailPage({
         <div className="space-y-1">
           <Link
             href="/dashboard/websites"
-            className="inline-flex items-center gap-1.5 text-xs text-sky-400 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--accent)] hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to My Websites
           </Link>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold text-[var(--ink)] flex items-center gap-2.5">
             {website.display_name}
             {website.verified_at ? (
               <Badge variant="success">Verified</Badge>
@@ -157,14 +157,14 @@ export default function WebsiteDetailPage({
               <Badge variant="warning">Unverified</Badge>
             )}
           </h1>
-          <p className="text-xs text-slate-400">{website.url}</p>
+          <p className="text-xs text-[var(--ink-secondary)]">{website.url}</p>
         </div>
 
         <div className="flex items-center gap-2">
           <select
             value={schedule}
             onChange={(e) => handleScheduleChange(e.target.value as RescanSchedule)}
-            className="h-9 rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+            className="h-9 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
             aria-label="Rescan schedule"
           >
             <option value="manual">Manual rescan</option>
@@ -205,7 +205,7 @@ export default function WebsiteDetailPage({
             </CardTitle>
             <CardDescription>
               Before full crawling is enabled, prove that you own or manage{" "}
-              <strong className="text-slate-200">{website.hostname}</strong>.
+              <strong className="text-[var(--ink)]">{website.hostname}</strong>.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -229,11 +229,11 @@ export default function WebsiteDetailPage({
             </div>
 
             {method === "dns_txt" && (
-              <div className="rounded-xl bg-[#060c1b] border border-slate-800 p-4 space-y-2 text-xs">
-                <p className="text-slate-300">Add a TXT record to your DNS configuration:</p>
-                <p className="text-slate-400">Host: <code className="text-sky-300">_twinmind.{website.hostname}</code> (or root domain)</p>
-                <div className="flex items-center justify-between gap-2 bg-slate-900 rounded-lg p-2.5">
-                  <code className="text-sky-300 break-all">{website.verification_token}</code>
+              <div className="rounded-xl bg-[var(--surface-subtle)] border border-[var(--line)] p-4 space-y-2 text-xs">
+                <p className="text-[var(--ink-secondary)]">Add a TXT record to your DNS configuration:</p>
+                <p className="text-[var(--ink-secondary)]">Host: <code className="text-[var(--accent-ink)]">_twinmind.{website.hostname}</code> (or root domain)</p>
+                <div className="flex items-center justify-between gap-2 bg-[var(--surface-subtle)] rounded-lg p-2.5">
+                  <code className="text-[var(--accent-ink)] break-all">{website.verification_token}</code>
                   <Button size="icon" variant="ghost" onClick={() => copyText(website.verification_token)}>
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
@@ -242,10 +242,10 @@ export default function WebsiteDetailPage({
             )}
 
             {method === "meta_tag" && (
-              <div className="rounded-xl bg-[#060c1b] border border-slate-800 p-4 space-y-2 text-xs">
-                <p className="text-slate-300">Paste this tag inside the <code>&lt;head&gt;</code> of your homepage:</p>
-                <div className="flex items-center justify-between gap-2 bg-slate-900 rounded-lg p-2.5">
-                  <code className="text-sky-300 break-all">{metaTag}</code>
+              <div className="rounded-xl bg-[var(--surface-subtle)] border border-[var(--line)] p-4 space-y-2 text-xs">
+                <p className="text-[var(--ink-secondary)]">Paste this tag inside the <code>&lt;head&gt;</code> of your homepage:</p>
+                <div className="flex items-center justify-between gap-2 bg-[var(--surface-subtle)] rounded-lg p-2.5">
+                  <code className="text-[var(--accent-ink)] break-all">{metaTag}</code>
                   <Button size="icon" variant="ghost" onClick={() => copyText(metaTag)}>
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
@@ -254,14 +254,14 @@ export default function WebsiteDetailPage({
             )}
 
             {method === "well_known" && (
-              <div className="rounded-xl bg-[#060c1b] border border-slate-800 p-4 space-y-2 text-xs">
-                <p className="text-slate-300">
+              <div className="rounded-xl bg-[var(--surface-subtle)] border border-[var(--line)] p-4 space-y-2 text-xs">
+                <p className="text-[var(--ink-secondary)]">
                   Host a plain text file at{" "}
-                  <code className="text-sky-300">{website.normalized_origin}/.well-known/twinmind-verification.txt</code>{" "}
+                  <code className="text-[var(--accent-ink)]">{website.normalized_origin}/.well-known/twinmind-verification.txt</code>{" "}
                   containing:
                 </p>
-                <div className="flex items-center justify-between gap-2 bg-slate-900 rounded-lg p-2.5">
-                  <code className="text-sky-300 break-all">{website.verification_token}</code>
+                <div className="flex items-center justify-between gap-2 bg-[var(--surface-subtle)] rounded-lg p-2.5">
+                  <code className="text-[var(--accent-ink)] break-all">{website.verification_token}</code>
                   <Button size="icon" variant="ghost" onClick={() => copyText(website.verification_token)}>
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
@@ -282,28 +282,28 @@ export default function WebsiteDetailPage({
         <CardHeader>
           <CardTitle className="text-base">Scan Summary</CardTitle>
           <CardDescription>
-            Status: <span className="capitalize text-sky-300">{website.scan_status}</span> · Last scan:{" "}
+            Status: <span className="capitalize text-[var(--accent-ink)]">{website.scan_status}</span> · Last scan:{" "}
             {formatRelativeDate(website.last_scan_at)}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Progress value={website.scan_progress} />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-            <div className="rounded-xl bg-slate-900/70 p-3">
-              <p className="text-xs text-slate-400">Discovered</p>
-              <p className="text-xl font-bold text-white mt-1">{website.pages_discovered}</p>
+            <div className="rounded-xl bg-[var(--surface-subtle)] p-3">
+              <p className="text-xs text-[var(--ink-secondary)]">Discovered</p>
+              <p className="text-xl font-bold text-[var(--ink)] mt-1">{website.pages_discovered}</p>
             </div>
-            <div className="rounded-xl bg-slate-900/70 p-3">
-              <p className="text-xs text-slate-400">Scanned</p>
-              <p className="text-xl font-bold text-emerald-400 mt-1">{website.pages_scanned}</p>
+            <div className="rounded-xl bg-[var(--surface-subtle)] p-3">
+              <p className="text-xs text-[var(--ink-secondary)]">Scanned</p>
+              <p className="text-xl font-bold text-[var(--teal-ink)] mt-1">{website.pages_scanned}</p>
             </div>
-            <div className="rounded-xl bg-slate-900/70 p-3">
-              <p className="text-xs text-slate-400">Failed</p>
-              <p className="text-xl font-bold text-red-400 mt-1">{website.pages_failed}</p>
+            <div className="rounded-xl bg-[var(--surface-subtle)] p-3">
+              <p className="text-xs text-[var(--ink-secondary)]">Failed</p>
+              <p className="text-xl font-bold text-[var(--danger)] mt-1">{website.pages_failed}</p>
             </div>
-            <div className="rounded-xl bg-slate-900/70 p-3">
-              <p className="text-xs text-slate-400">Knowledge Chunks</p>
-              <p className="text-xl font-bold text-sky-400 mt-1">{chunkCount}</p>
+            <div className="rounded-xl bg-[var(--surface-subtle)] p-3">
+              <p className="text-xs text-[var(--ink-secondary)]">Knowledge Chunks</p>
+              <p className="text-xl font-bold text-[var(--accent)] mt-1">{chunkCount}</p>
             </div>
           </div>
           {website.scan_error && (
@@ -322,11 +322,11 @@ export default function WebsiteDetailPage({
         </CardHeader>
         <CardContent>
           {pages.length === 0 ? (
-            <p className="text-sm text-slate-400">No pages crawled yet.</p>
+            <p className="text-sm text-[var(--ink-secondary)]">No pages crawled yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-800 text-slate-400">
+                <thead className="border-b border-[var(--line)] text-[var(--ink-secondary)]">
                   <tr>
                     <th className="py-2.5 pr-4">Page</th>
                     <th className="py-2.5 px-3">Status</th>
@@ -335,12 +335,12 @@ export default function WebsiteDetailPage({
                     <th className="py-2.5 pl-3">Note</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[var(--line)]">
                   {pages.map((p) => (
                     <tr key={p.id}>
                       <td className="py-3 pr-4 max-w-xs">
-                        <p className="truncate font-medium text-white">{p.title || p.url}</p>
-                        <p className="truncate text-slate-500">{p.url}</p>
+                        <p className="truncate font-medium text-[var(--ink)]">{p.title || p.url}</p>
+                        <p className="truncate text-[var(--ink-muted)]">{p.url}</p>
                       </td>
                       <td className="py-3 px-3">
                         <Badge
@@ -355,9 +355,9 @@ export default function WebsiteDetailPage({
                           {p.status}
                         </Badge>
                       </td>
-                      <td className="py-3 px-3 text-slate-300">{p.http_status || "—"}</td>
-                      <td className="py-3 px-3 text-slate-300">{p.chunk_count}</td>
-                      <td className="py-3 pl-3 text-slate-400">{p.error_message || "—"}</td>
+                      <td className="py-3 px-3 text-[var(--ink-secondary)]">{p.http_status || "—"}</td>
+                      <td className="py-3 px-3 text-[var(--ink-secondary)]">{p.chunk_count}</td>
+                      <td className="py-3 pl-3 text-[var(--ink-secondary)]">{p.error_message || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

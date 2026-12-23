@@ -92,7 +92,7 @@ export default function BillingPage() {
   }
 
   if (loading || !data) {
-    return <div className="text-sm text-slate-400">Loading billing details…</div>;
+    return <div className="text-sm text-[var(--ink-secondary)]">Loading billing details…</div>;
   }
 
   const msgPct = Math.min(
@@ -107,10 +107,10 @@ export default function BillingPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
           Subscription &amp; Billing
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">
           Test-mode payment integration architecture via Stripe &amp; Razorpay. Card details are never stored on our servers.
         </p>
       </div>
@@ -133,12 +133,12 @@ export default function BillingPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-sky-400" />
+              <CreditCard className="h-5 w-5 text-[var(--accent)]" />
               Current Plan: {data.currentPlan.name}
             </CardTitle>
             <CardDescription>
               Billing period: {data.usage.periodYm} · Status:{" "}
-              <span className="capitalize text-slate-200">{data.subscription.status}</span>
+              <span className="capitalize text-[var(--ink)]">{data.subscription.status}</span>
             </CardDescription>
           </div>
           {data.currentPlan.id !== "free" && (
@@ -150,8 +150,8 @@ export default function BillingPage() {
         <CardContent className="grid gap-5 md:grid-cols-2">
           <div className="space-y-2">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-400">AI Messages This Month</span>
-              <span className="text-white font-semibold">
+              <span className="text-[var(--ink-secondary)]">AI Messages This Month</span>
+              <span className="text-[var(--ink)] font-semibold">
                 {formatNumber(data.usage.messagesUsed)} /{" "}
                 {formatNumber(data.currentPlan.limits.maxMessagesPerMonth)}
               </span>
@@ -160,8 +160,8 @@ export default function BillingPage() {
           </div>
           <div className="space-y-2">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-400">Connected Websites</span>
-              <span className="text-white font-semibold">
+              <span className="text-[var(--ink-secondary)]">Connected Websites</span>
+              <span className="text-[var(--ink)] font-semibold">
                 {data.usage.websitesUsed} / {data.currentPlan.limits.maxWebsites}
               </span>
             </div>
@@ -177,7 +177,7 @@ export default function BillingPage() {
           return (
             <Card
               key={plan.id}
-              className={isCurrent ? "glass-card border-blue-500/60" : "bg-[#0b1326]/85"}
+              className={isCurrent ? "glass-card border-[var(--accent)]/30" : "bg-[var(--surface)]"}
             >
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -185,21 +185,21 @@ export default function BillingPage() {
                   {isCurrent && <Badge variant="success">Current</Badge>}
                 </div>
                 <CardDescription>{plan.tagline}</CardDescription>
-                <p className="pt-3 text-3xl font-bold text-white">
+                <p className="pt-3 text-3xl font-bold text-[var(--ink)]">
                   ${plan.priceUsdMonthly}
-                  <span className="text-xs font-normal text-slate-400"> / mo</span>
+                  <span className="text-xs font-normal text-[var(--ink-secondary)]"> / mo</span>
                 </p>
                 {plan.priceInrMonthly > 0 && (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[var(--ink-muted)]">
                     ₹{plan.priceInrMonthly.toLocaleString("en-IN")} / mo (Razorpay)
                   </p>
                 )}
               </CardHeader>
               <CardContent className="space-y-4">
-                <ul className="space-y-2 text-sm text-slate-200">
+                <ul className="space-y-2 text-sm text-[var(--ink)]">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-sky-400 shrink-0 mt-0.5" />
+                      <Check className="h-4 w-4 text-[var(--accent)] shrink-0 mt-0.5" />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -249,11 +249,11 @@ export default function BillingPage() {
         </CardHeader>
         <CardContent>
           {(!data.subscription.billing_history || data.subscription.billing_history.length === 0) ? (
-            <p className="text-sm text-slate-400">No invoices recorded yet.</p>
+            <p className="text-sm text-[var(--ink-secondary)]">No invoices recorded yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-800 text-slate-400">
+                <thead className="border-b border-[var(--line)] text-[var(--ink-secondary)]">
                   <tr>
                     <th className="py-2 pr-4">Date</th>
                     <th className="py-2 px-3">Plan</th>
@@ -262,15 +262,15 @@ export default function BillingPage() {
                     <th className="py-2 pl-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[var(--line)]">
                   {data.subscription.billing_history.map((item) => (
                     <tr key={item.id}>
-                      <td className="py-2.5 pr-4 text-slate-200">
+                      <td className="py-2.5 pr-4 text-[var(--ink)]">
                         {new Date(item.date).toLocaleDateString()}
                       </td>
-                      <td className="py-2.5 px-3 capitalize text-white">{item.plan}</td>
-                      <td className="py-2.5 px-3 capitalize text-slate-300">{item.provider}</td>
-                      <td className="py-2.5 px-3 text-slate-200">
+                      <td className="py-2.5 px-3 capitalize text-[var(--ink)]">{item.plan}</td>
+                      <td className="py-2.5 px-3 capitalize text-[var(--ink-secondary)]">{item.provider}</td>
+                      <td className="py-2.5 px-3 text-[var(--ink)]">
                         {item.currency} {item.amount}
                       </td>
                       <td className="py-2.5 pl-3">

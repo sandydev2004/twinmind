@@ -66,8 +66,8 @@ export default function IntegrationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Integrations</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">Integrations</h1>
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">
           Extensible connector directory. Integrations remain inactive until properly authenticated and authorized — no fake external actions are ever simulated.
         </p>
       </div>
@@ -94,9 +94,9 @@ export default function IntegrationsPage() {
           {Object.entries(health).map(([key, ok]) => (
             <div
               key={key}
-              className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 text-sm"
+              className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-4 py-3 text-sm"
             >
-              <span className="capitalize text-slate-200">{key.replace(/([A-Z])/g, " $1")}</span>
+              <span className="capitalize text-[var(--ink)]">{key.replace(/([A-Z])/g, " $1")}</span>
               <Badge variant={ok ? "success" : "warning"}>{ok ? "Configured" : "Not Set"}</Badge>
             </div>
           ))}
@@ -105,10 +105,10 @@ export default function IntegrationsPage() {
 
       {/* Supported Catalog */}
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-white">Supported Connectors</h2>
+        <h2 className="text-lg font-semibold text-[var(--ink)]">Supported Connectors</h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {INTEGRATION_CATALOG.map((item) => (
-            <Card key={item.provider} className="bg-[#0b1326]/85">
+            <Card key={item.provider} className="bg-[var(--surface)]">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between gap-2">
                   <CardTitle className="text-sm">{item.name}</CardTitle>
@@ -116,12 +116,12 @@ export default function IntegrationsPage() {
                 </div>
                 <CardDescription className="text-xs">{item.description}</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2 text-[11px] text-slate-400">
+              <CardContent className="space-y-2 text-[11px] text-[var(--ink-secondary)]">
                 <p>
-                  Auth: <span className="text-slate-200">{item.authType}</span>
+                  Auth: <span className="text-[var(--ink)]">{item.authType}</span>
                 </p>
                 <p>
-                  Requires: <span className="text-sky-300">{item.requiredEnvHint}</span>
+                  Requires: <span className="text-[var(--accent-ink)]">{item.requiredEnvHint}</span>
                 </p>
                 <Button
                   size="sm"
@@ -151,7 +151,7 @@ export default function IntegrationsPage() {
               <select
                 value={provider}
                 onChange={(e) => setProvider(e.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
+                className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
               >
                 {INTEGRATION_CATALOG.map((c) => (
                   <option key={c.provider} value={c.provider}>
@@ -188,9 +188,9 @@ export default function IntegrationsPage() {
 
       <div className="space-y-3">
         {integrations.length === 0 ? (
-          <Card className="border-dashed border-slate-700">
-            <CardContent className="py-10 text-center text-sm text-slate-400 space-y-2">
-              <Plug className="h-7 w-7 mx-auto text-slate-500" />
+          <Card className="border-dashed border-[var(--line-strong)]">
+            <CardContent className="py-10 text-center text-sm text-[var(--ink-secondary)] space-y-2">
+              <Plug className="h-7 w-7 mx-auto text-[var(--ink-muted)]" />
               <p>No custom integrations registered yet.</p>
             </CardContent>
           </Card>
@@ -200,18 +200,18 @@ export default function IntegrationsPage() {
               <CardContent className="p-4 flex items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-white">{intg.name}</p>
+                    <p className="text-sm font-semibold text-[var(--ink)]">{intg.name}</p>
                     <Badge variant="secondary" className="capitalize">{intg.provider.replace("_", " ")}</Badge>
                     <Badge variant={intg.status === "active" ? "success" : "warning"}>
                       {intg.status}
                     </Badge>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[var(--ink-secondary)] mt-1">
                     {String(intg.config?.endpoint || "Pending OAuth / API credential verification")}
                   </p>
                 </div>
                 <Button size="icon" variant="ghost" onClick={() => handleDelete(intg.id)}>
-                  <Trash2 className="h-4 w-4 text-red-400" />
+                  <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                 </Button>
               </CardContent>
             </Card>

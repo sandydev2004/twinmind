@@ -37,8 +37,8 @@ export default function AdminAbusePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Abuse Reports</h1>
-        <p className="text-sm text-slate-400 mt-1">Review and resolve user-submitted moderation reports.</p>
+        <h1 className="text-2xl font-bold text-[var(--ink)]">Abuse Reports</h1>
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">Review and resolve user-submitted moderation reports.</p>
       </div>
 
       {error && (
@@ -49,8 +49,8 @@ export default function AdminAbusePage() {
       )}
 
       {reports.length === 0 ? (
-        <Card className="border-dashed border-slate-700">
-          <CardContent className="py-10 text-center text-sm text-slate-400">
+        <Card className="border-dashed border-[var(--line-strong)]">
+          <CardContent className="py-10 text-center text-sm text-[var(--ink-secondary)]">
             No abuse reports submitted.
           </CardContent>
         </Card>
@@ -61,19 +61,19 @@ export default function AdminAbusePage() {
               <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-white">{r.reason}</p>
+                    <p className="text-sm font-semibold text-[var(--ink)]">{r.reason}</p>
                     <Badge variant={r.status === "open" ? "warning" : r.status === "resolved" ? "success" : "secondary"}>
                       {r.status}
                     </Badge>
                   </div>
-                  {r.target_url && <p className="text-xs text-sky-400">{r.target_url}</p>}
-                  {r.details && <p className="text-xs text-slate-300">{r.details}</p>}
-                  <p className="text-[11px] text-slate-500">{formatRelativeDate(r.created_at)}</p>
+                  {r.target_url && <p className="text-xs text-[var(--accent)]">{r.target_url}</p>}
+                  {r.details && <p className="text-xs text-[var(--ink-secondary)]">{r.details}</p>}
+                  <p className="text-[11px] text-[var(--ink-muted)]">{formatRelativeDate(r.created_at)}</p>
                 </div>
                 <select
                   value={r.status}
                   onChange={(e) => updateStatus(r.id, e.target.value as AbuseReport["status"])}
-                  className="h-9 rounded-lg border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+                  className="h-9 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
                 >
                   <option value="open">Open</option>
                   <option value="investigating">Investigating</option>

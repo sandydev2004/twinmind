@@ -7,14 +7,18 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { PasswordStrength } from "@/components/ui/password-strength";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { useToast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth/client";
 import { signupSchema } from "@/lib/validation/schemas";
 import { isGoogleOAuthEnabled } from "@/lib/env";
 
 function SignupForm() {
   const router = useRouter();
+  const { toast } = useToast();
   const searchParams = useSearchParams();
   const presetUrl = searchParams.get("url") || "";
   const googleEnabled = isGoogleOAuthEnabled();
@@ -73,6 +77,12 @@ function SignupForm() {
         return;
       }
 
+      toast({
+        title: "Account created",
+        description: data?.token ? "Let's set up your workspace." : "Please verify your email to continue.",
+        tone: "success",
+      });
+
       if (data?.token) {
         router.push(nextPath);
         router.refresh();
@@ -102,7 +112,7 @@ function SignupForm() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Launch your AI workforce powered by Neon PostgreSQL & Better Auth."
+      subtitle="Launch your business AI workforce in under two minutes."
     >
       {setupRequired && (
         <Alert variant="warning" className="mb-4 text-xs">
@@ -121,11 +131,12 @@ function SignupForm() {
         </Alert>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="space-y-1.5">
           <Label htmlFor="fullName">Full name</Label>
           <Input
             id="fullName"
+            autoComplete="name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Alex Sharma"
@@ -134,10 +145,11 @@ function SignupForm() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email address</Label>
+          <Label htmlFor="email">Work email</Label>
           <Input
             id="email"
             type="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
@@ -147,49 +159,54 @@ function SignupForm() {
 
         <div className="space-y-1.5">
           <Label htmlFor="password">Password</Label>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Min 8 chars, uppercase, lowercase, number"
+            placeholder="Create a strong password"
             required
           />
         </div>
 
+        <PasswordStrength password={password} />
+
         <div className="space-y-1.5">
           <Label htmlFor="confirmPassword">Confirm password</Label>
-          <Input
+          <PasswordInput
             id="confirmPassword"
-            type="password"
+            autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Re-enter your password"
             required
           />
+          {confirmPassword && password !== confirmPassword && (
+            <p className="text-xs text-[var(--danger)]">Passwords do not match.</p>
+          )}
         </div>
 
-        <label className="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed cursor-pointer">
+        <label className="flex items-start gap-2.5 text-xs text-[var(--ink-secondary)] leading-relaxed cursor-pointer">
           <input
             type="checkbox"
             checked={acceptedTerms}
             onChange={(e) => setAcceptedTerms(e.target.checked)}
-            className="mt-0.5 accent-blue-600"
+            className="mt-0.5 h-4 w-4 rounded accent-[var(--accent)] cursor-pointer"
           />
           <span>
             I accept the{" "}
-            <Link href="/terms" className="text-sky-400 hover:underline">
+            <Link href="/terms" className="text-[var(--accent)] hover:underline font-medium">
               Terms &amp; Conditions
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="text-sky-400 hover:underline">
+            <Link href="/privacy" className="text-[var(--accent)] hover:underline font-medium">
               Privacy Policy
             </Link>
             .
           </span>
         </label>
 
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -203,14 +220,15 @@ function SignupForm() {
 
       {googleEnabled && (
         <>
-          <div className="my-5 flex items-center gap-3 text-xs text-slate-500">
-            <span className="h-px flex-1 bg-slate-800" />
+          <div className="my-5 flex items-center gap-3 text-[11px] font-medium text-[var(--ink-muted)]">
+            <span className="h-px flex-1 bg-[var(--line)]" />
             OR
-            <span className="h-px flex-1 bg-slate-800" />
+            <span className="h-px flex-1 bg-[var(--line)]" />
           </div>
           <Button
             type="button"
             variant="outline"
+            size="lg"
             className="w-full"
             onClick={handleGoogleSignup}
           >
@@ -219,9 +237,9 @@ function SignupForm() {
         </>
       )}
 
-      <p className="mt-6 text-center text-sm text-slate-400">
+      <p className="mt-6 text-center text-sm text-[var(--ink-secondary)]">
         Already have an account?{" "}
-        <Link href="/login" className="text-sky-400 hover:underline font-medium">
+        <Link href="/login" className="text-[var(--accent)] hover:underline font-medium">
           Sign in
         </Link>
       </p>

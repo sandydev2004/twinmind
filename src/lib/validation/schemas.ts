@@ -129,7 +129,18 @@ export const abuseReportSchema = z.object({
 });
 
 export const adminUpdateUserSchema = z.object({
-  role: z.enum(["user", "admin"]).optional(),
+  role: z.enum(["user", "admin", "super_admin"]).optional(),
+  is_suspended: z.boolean().optional(),
+});
+
+export const adminGrantRoleSchema = z.object({
+  email: z.string().trim().email("Enter a valid registered email address.").max(200),
+  role: z.enum(["admin", "super_admin"]),
+});
+
+export const adminManageRoleSchema = z.object({
+  userId: z.string().trim().min(1, "User ID is required.").max(200),
+  role: z.enum(["user", "admin", "super_admin"]),
   is_suspended: z.boolean().optional(),
 });
 

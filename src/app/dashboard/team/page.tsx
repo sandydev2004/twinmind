@@ -81,10 +81,10 @@ export default function TeamPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
           Organizations &amp; Team
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">
           Multi-organization workspaces with Row Level Security and role-based access control (owner, admin, member, viewer).
         </p>
       </div>
@@ -106,7 +106,7 @@ export default function TeamPage() {
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Building2 className="h-4 w-4 text-sky-400" /> Create Organization
+              <Building2 className="h-4 w-4 text-[var(--accent)]" /> Create Organization
             </CardTitle>
             <CardDescription>Isolate Digital Twins, knowledge bases, and leads per client or department.</CardDescription>
           </CardHeader>
@@ -126,7 +126,7 @@ export default function TeamPage() {
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <UserPlus className="h-4 w-4 text-emerald-400" /> Invite Team Member
+              <UserPlus className="h-4 w-4 text-[var(--teal-ink)]" /> Invite Team Member
             </CardTitle>
             <CardDescription>Assign RBAC role for workspace access.</CardDescription>
           </CardHeader>
@@ -137,7 +137,7 @@ export default function TeamPage() {
                 <select
                   value={selectedOrgId}
                   onChange={(e) => setSelectedOrgId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+                  className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
                 >
                   {organizations.length === 0 ? (
                     <option value="">Create an org first</option>
@@ -165,7 +165,7 @@ export default function TeamPage() {
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as "admin" | "member" | "viewer")}
-                  className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-2 text-xs text-slate-100"
+                  className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
                 >
                   <option value="admin">Admin</option>
                   <option value="member">Member</option>
@@ -185,23 +185,23 @@ export default function TeamPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Users className="h-4 w-4 text-sky-400" /> Active Members &amp; Invites
+            <Users className="h-4 w-4 text-[var(--accent)]" /> Active Members &amp; Invites
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5">
           {members.length === 0 ? (
-            <p className="text-sm text-slate-400">No organization members yet.</p>
+            <p className="text-sm text-[var(--ink-secondary)]">No organization members yet.</p>
           ) : (
             members.map((m) => {
               const org = organizations.find((o) => o.id === m.organization_id);
               return (
                 <div
                   key={m.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] px-4 py-3 text-sm"
                 >
                   <div>
-                    <p className="font-medium text-white">{m.invited_email || m.user_id || "Member"}</p>
-                    <p className="text-xs text-slate-400">{org?.name || "Organization"}</p>
+                    <p className="font-medium text-[var(--ink)]">{m.invited_email || m.user_id || "Member"}</p>
+                    <p className="text-xs text-[var(--ink-secondary)]">{org?.name || "Organization"}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="secondary" className="capitalize">{m.role}</Badge>

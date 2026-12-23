@@ -48,17 +48,29 @@ try {
     `xcto=${hRes.headers.get("x-content-type-options")}, xfo=${hRes.headers.get("x-frame-options")}, csp=${Boolean(hRes.headers.get("content-security-policy"))}`
   );
 
-  // 2. Public pages render 200
-  for (const p of ["/", "/login", "/signup", "/forgot-password", "/privacy", "/terms"]) {
+  // 2. Public pages render 200 (including separate /admin/login portal)
+  for (const p of ["/", "/login", "/signup", "/forgot-password", "/privacy", "/terms", "/admin/login"]) {
     const r = await fetch(`${BASE}${p}`);
     check(`Page ${p}`, r.status === 200, `HTTP ${r.status}`);
   }
 
-  // 3. Protected pages redirect to /login (never leak dashboard/admin HTML)
-  for (const p of ["/dashboard", "/admin"]) {
+  // 3. Protected pages redirect properly (never leak dashboard/admin HTML)
+  {
+    const r = await fetch(`${BASE}/dashboard`, { redirect: "manual" });
+    const loc = r.headers.get("location") || "";
+    check("Auth Redirect /dashboard", [302, 307, 308].includes(r.status) && loc.includes("/login"), `HTTP ${r.status} -> ${loc}`);
+  }
+  for (const p of [
+    "/admin",
+    "/admin/admins",
+    "/admin/organizations",
+    "/admin/revenue",
+    "/admin/security",
+    "/admin/settings",
+  ]) {
     const r = await fetch(`${BASE}${p}`, { redirect: "manual" });
     const loc = r.headers.get("location") || "";
-    check(`Auth Redirect ${p}`, [302, 307, 308].includes(r.status) && loc.includes("/login"), `HTTP ${r.status} -> ${loc}`);
+    check(`Admin Redirect ${p}`, [302, 307, 308].includes(r.status) && loc.includes("/admin/login"), `HTTP ${r.status} -> ${loc}`);
   }
 
   // 4. Protected API routes enforce 401 when unauthenticated
@@ -68,7 +80,20 @@ try {
     "/api/organizations",
     "/api/workflows",
     "/api/dashboard/overview",
+    "/api/admin/session",
+    "/api/admin/admins",
     "/api/admin/overview",
+    "/api/admin/organizations",
+    "/api/admin/revenue",
+    "/api/admin/ai-usage",
+    "/api/admin/gemini",
+    "/api/admin/chatbots",
+    "/api/admin/agents",
+    "/api/admin/workflows",
+    "/api/admin/storage",
+    "/api/admin/security",
+    "/api/admin/settings",
+    "/api/admin/logs",
     "/api/leads",
     "/api/notifications",
   ]) {
@@ -76,7 +101,7 @@ try {
     check(`API Guard GET ${api}`, r.status === 401, `HTTP ${r.status}`);
   }
 
-  // 5. Unauthenticated POSTs reject with 401
+  // 5. Unauthenticated mutating requests reject with 401
   for (const api of ["/api/chat/stream", "/api/storage/presign", "/api/twins"]) {
     const r = await fetch(`${BASE}${api}`, {
       method: "POST",
@@ -85,6 +110,24 @@ try {
     });
     check(`API Guard POST ${api}`, r.status === 401, `HTTP ${r.status}`);
   }
+  const adminPatchRes = await fetch(`${BASE}/api/admin/chatbots`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: "00000000-0000-4000-8000-000000000000", is_active: false }),
+  });
+  check("API Guard PATCH /api/admin/chatbots", adminPatchRes.status === 401, `HTTP ${adminPatchRes.status}`);
+  const adminGrantRes = await fetch(`${BASE}/api/admin/admins`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "attacker@example.com", role: "super_admin" }),
+  });
+  check("API Guard POST /api/admin/admins", adminGrantRes.status === 401, `HTTP ${adminGrantRes.status}`);
+  const adminDemoteRes = await fetch(`${BASE}/api/admin/admins`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId: "any", role: "user" }),
+  });
+  check("API Guard PATCH /api/admin/admins", adminDemoteRes.status === 401, `HTTP ${adminDemoteRes.status}`);
 
   // 6. Live Neon Managed Better Auth proxy endpoint
   const authRes = await fetch(`${BASE}/api/auth/get-session`);

@@ -3,16 +3,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors whitespace-nowrap",
   {
     variants: {
       variant: {
-        default: "border-blue-500/30 bg-blue-500/15 text-sky-300",
-        secondary: "border-slate-700 bg-slate-800/80 text-slate-300",
-        success: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
-        warning: "border-amber-500/30 bg-amber-500/15 text-amber-300",
-        destructive: "border-red-500/30 bg-red-500/15 text-red-300",
-        outline: "border-slate-700 text-slate-300",
+        default:
+          "border-[var(--accent)]/25 bg-[var(--accent-soft)] text-[var(--accent-ink)]",
+        teal:
+          "border-[var(--teal)]/25 bg-[var(--teal-soft)] text-[var(--teal-ink)]",
+        secondary:
+          "border-[var(--line)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]",
+        success:
+          "border-[var(--success)]/25 bg-[var(--success-soft)] text-[var(--success)]",
+        warning:
+          "border-[var(--warning)]/25 bg-[var(--warning-soft)] text-[var(--warning)]",
+        destructive:
+          "border-[var(--danger)]/25 bg-[var(--danger-soft)] text-[var(--danger)]",
+        outline:
+          "border-[var(--line-strong)] bg-transparent text-[var(--ink-secondary)]",
       },
     },
     defaultVariants: {

@@ -4,26 +4,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050a18] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.99] cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-600/25 hover:from-blue-500 hover:to-sky-500 hover:shadow-blue-500/35",
+          "bg-[var(--accent)] text-white shadow-sm hover:bg-[var(--accent-hover)]",
+        teal:
+          "bg-[var(--teal)] text-white shadow-sm hover:opacity-90",
         secondary:
-          "bg-slate-800/90 text-slate-100 border border-slate-700/80 hover:bg-slate-700/90",
+          "bg-[var(--surface-subtle)] text-[var(--ink)] border border-[var(--line)] hover:bg-[var(--surface-hover)]",
         outline:
-          "border border-slate-700/80 bg-transparent text-slate-200 hover:bg-slate-800/60 hover:text-white",
+          "border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]",
         ghost:
-          "text-slate-300 hover:bg-slate-800/60 hover:text-white",
+          "text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]",
         destructive:
-          "bg-red-600/90 text-white hover:bg-red-500 shadow-lg shadow-red-600/20",
-        link: "text-sky-400 underline-offset-4 hover:underline p-0 h-auto",
+          "bg-[var(--danger)] text-white shadow-sm hover:opacity-90",
+        link: "text-[var(--accent)] underline-offset-4 hover:underline p-0 h-auto",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-8 rounded-lg px-3 text-xs",
-        lg: "h-12 rounded-xl px-6 text-base",
+        sm: "h-8 rounded-md px-3 text-xs",
+        lg: "h-11 rounded-lg px-6 text-[15px]",
         icon: "h-9 w-9 rounded-lg",
       },
     },

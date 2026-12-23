@@ -89,8 +89,8 @@ function ConversationsInner() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Conversations</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">Conversations</h1>
+          <p className="text-sm text-[var(--ink-secondary)] mt-1">
             Inspect full chat transcripts, filter unanswered questions, export CSV reports, and manage retention.
           </p>
         </div>
@@ -109,7 +109,7 @@ function ConversationsInner() {
       {/* Filters */}
       <div className="grid gap-3 md:grid-cols-12">
         <div className="relative md:col-span-4">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--ink-muted)]" />
           <Input
             className="pl-10"
             value={search}
@@ -119,7 +119,7 @@ function ConversationsInner() {
         </div>
         <Input type="date" className="md:col-span-2" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
         <Input type="date" className="md:col-span-2" value={toDate} onChange={(e) => setToDate(e.target.value)} />
-        <label className="md:col-span-2 flex items-center gap-2 text-xs text-slate-300 px-2">
+        <label className="md:col-span-2 flex items-center gap-2 text-xs text-[var(--ink-secondary)] px-2">
           <input
             type="checkbox"
             checked={unansweredOnly}
@@ -140,9 +140,9 @@ function ConversationsInner() {
           </CardHeader>
           <CardContent className="space-y-2 max-h-[540px] overflow-y-auto">
             {loading ? (
-              <p className="text-sm text-slate-400">Loading…</p>
+              <p className="text-sm text-[var(--ink-secondary)]">Loading…</p>
             ) : conversations.length === 0 ? (
-              <div className="py-10 text-center text-sm text-slate-400 space-y-2">
+              <div className="py-10 text-center text-sm text-[var(--ink-secondary)] space-y-2">
                 <MessageSquare className="h-7 w-7 mx-auto text-slate-600" />
                 <p>No conversations match your filter.</p>
               </div>
@@ -154,14 +154,14 @@ function ConversationsInner() {
                   onClick={() => openConversation(conv)}
                   className={`w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer ${
                     selected?.id === conv.id
-                      ? "border-blue-500 bg-blue-600/15"
-                      : "border-slate-800 bg-slate-900/50 hover:border-slate-700"
+                      ? "border-[var(--accent)]/30 bg-[var(--accent)]/15"
+                      : "border-[var(--line)] bg-[var(--surface-subtle)] hover:border-[var(--line-strong)]"
                   }`}
                 >
-                  <p className="truncate text-sm font-medium text-white">
+                  <p className="truncate text-sm font-medium text-[var(--ink)]">
                     {conv.title || "Visitor conversation"}
                   </p>
-                  <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-400">
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-[var(--ink-secondary)]">
                     <span>{conv.message_count} msgs</span>
                     <span>· {formatRelativeDate(conv.last_message_at)}</span>
                     {conv.has_unanswered && <Badge variant="warning">Unanswered</Badge>}
@@ -174,23 +174,23 @@ function ConversationsInner() {
         </Card>
 
         <Card className="lg:col-span-7">
-          <CardHeader className="flex flex-row items-center justify-between border-b border-slate-800">
+          <CardHeader className="flex flex-row items-center justify-between border-b border-[var(--line)]">
             <CardTitle className="text-base truncate">
               {selected ? selected.title || "Transcript" : "Select a conversation"}
             </CardTitle>
             {selected && (
               <Button variant="ghost" size="icon" onClick={() => handleDelete(selected.id)}>
-                <Trash2 className="h-4 w-4 text-red-400" />
+                <Trash2 className="h-4 w-4 text-[var(--danger)]" />
               </Button>
             )}
           </CardHeader>
           <CardContent className="p-4 space-y-3 max-h-[500px] overflow-y-auto">
             {!selected ? (
-              <p className="text-sm text-slate-400 py-10 text-center">
+              <p className="text-sm text-[var(--ink-secondary)] py-10 text-center">
                 Click any conversation on the left to inspect the complete chat transcript.
               </p>
             ) : messages.length === 0 ? (
-              <p className="text-sm text-slate-400">No messages recorded in this session.</p>
+              <p className="text-sm text-[var(--ink-secondary)]">No messages recorded in this session.</p>
             ) : (
               messages.map((m) => (
                 <div
@@ -200,8 +200,8 @@ function ConversationsInner() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                       m.role === "user"
-                        ? "bg-blue-600 text-white"
-                        : "bg-[#111c36] border border-slate-700/70 text-slate-200"
+                        ? "bg-[var(--accent)] text-white"
+                        : "bg-[#111c36] border border-[var(--line-strong)] text-[var(--ink)]"
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{m.content}</p>
@@ -209,14 +209,14 @@ function ConversationsInner() {
                       <Badge variant="warning" className="mt-2">Marked unanswered</Badge>
                     )}
                     {m.sources && m.sources.length > 0 && (
-                      <div className="mt-2 pt-2 border-t border-slate-700/60 flex flex-wrap gap-1.5">
+                      <div className="mt-2 pt-2 border-t border-[var(--line-strong)] flex flex-wrap gap-1.5">
                         {m.sources.map((s) => (
                           <a
                             key={s.url}
                             href={s.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded bg-blue-500/15 px-2 py-0.5 text-[11px] text-sky-300 hover:underline"
+                            className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] text-[var(--accent-ink)] hover:underline"
                           >
                             {s.title}
                             <ExternalLink className="h-2.5 w-2.5" />

@@ -64,8 +64,8 @@ export default function LeadsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Leads</h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">Leads</h1>
+          <p className="text-sm text-[var(--ink-secondary)] mt-1">
             Consent-verified visitor enquiries captured directly through your AI chatbots.
           </p>
         </div>
@@ -83,7 +83,7 @@ export default function LeadsPage() {
 
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--ink-muted)]" />
           <Input
             className="pl-10"
             value={search}
@@ -94,7 +94,7 @@ export default function LeadsPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
+          className="h-10 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
         >
           <option value="">All statuses</option>
           <option value="new">New</option>
@@ -108,13 +108,13 @@ export default function LeadsPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-400">Loading leads…</p>
+        <p className="text-sm text-[var(--ink-secondary)]">Loading leads…</p>
       ) : leads.length === 0 ? (
-        <Card className="border-dashed border-slate-700">
+        <Card className="border-dashed border-[var(--line-strong)]">
           <CardContent className="py-12 text-center space-y-2">
-            <Users className="h-8 w-8 mx-auto text-slate-500" />
-            <p className="text-sm font-medium text-white">No leads captured yet</p>
-            <p className="text-xs text-slate-400">
+            <Users className="h-8 w-8 mx-auto text-[var(--ink-muted)]" />
+            <p className="text-sm font-medium text-[var(--ink)]">No leads captured yet</p>
+            <p className="text-xs text-[var(--ink-secondary)]">
               Enable lead capture in your Chatbot Builder to collect consented visitor enquiries.
             </p>
           </CardContent>
@@ -126,7 +126,7 @@ export default function LeadsPage() {
               <CardContent className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-base font-semibold text-white">{lead.name}</p>
+                    <p className="text-base font-semibold text-[var(--ink)]">{lead.name}</p>
                     <Badge
                       variant={
                         lead.status === "contacted"
@@ -145,12 +145,12 @@ export default function LeadsPage() {
                       Consent verified
                     </Badge>
                   </div>
-                  <p className="text-xs text-sky-300">
+                  <p className="text-xs text-[var(--accent-ink)]">
                     {lead.email}
                     {lead.phone ? ` · ${lead.phone}` : ""}
                   </p>
-                  <p className="text-sm text-slate-200 leading-relaxed pt-1">{lead.enquiry}</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-sm text-[var(--ink)] leading-relaxed pt-1">{lead.enquiry}</p>
+                  <p className="text-[11px] text-[var(--ink-muted)]">
                     Captured {formatRelativeDate(lead.created_at)}
                     {lead.conversation_id ? ` · Conversation ${lead.conversation_id.slice(0, 8)}…` : ""}
                   </p>
@@ -168,7 +168,7 @@ export default function LeadsPage() {
                     onClick={() => deleteLead(lead.id)}
                     aria-label="Delete lead"
                   >
-                    <Trash2 className="h-4 w-4 text-red-400" />
+                    <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                   </Button>
                 </div>
               </CardContent>

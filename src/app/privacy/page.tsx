@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-[#050a18] text-slate-200 px-4 py-12">
+    <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] px-4 py-12">
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-center justify-between">
           <BrandLogo />
@@ -12,9 +12,9 @@ export default function PrivacyPage() {
             <Link href="/">Back Home</Link>
           </Button>
         </div>
-        <h1 className="text-3xl font-bold text-white">Privacy Policy</h1>
-        <p className="text-sm text-slate-400">Last updated: {new Date().toISOString().slice(0, 10)}</p>
-        <div className="space-y-4 text-sm leading-relaxed text-slate-300">
+        <h1 className="text-3xl font-bold text-[var(--ink)]">Privacy Policy</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">Last updated: {new Date().toISOString().slice(0, 10)}</p>
+        <div className="space-y-4 text-sm leading-relaxed text-[var(--ink-secondary)]">
           <p>
             TwinMind AI processes only website content explicitly verified and authorized by the
             domain owner. Each tenant&apos;s websites, knowledge chunks, conversations, analytics, and

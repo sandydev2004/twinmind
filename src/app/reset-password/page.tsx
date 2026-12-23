@@ -6,7 +6,8 @@ import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { PasswordStrength } from "@/components/ui/password-strength";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { authClient } from "@/lib/auth/client";
@@ -59,15 +60,15 @@ function ResetPasswordForm() {
   return (
     <AuthShell
       title="Set a new password"
-      subtitle="Choose a strong password for your TwinMind AI account."
+      subtitle="Choose a strong, unique password for your TwinMind AI account."
     >
       {success ? (
         <Alert variant="success">
           <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>Password updated! Redirecting you to sign in…</span>
+          <span>Password updated successfully! Redirecting you to sign in…</span>
         </Alert>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {error && (
             <Alert variant="destructive" className="text-xs">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -76,27 +77,33 @@ function ResetPasswordForm() {
           )}
           <div className="space-y-1.5">
             <Label htmlFor="password">New password</Label>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Min 8 chars, upper, lower, number"
+              placeholder="Create a strong password"
               required
             />
           </div>
+
+          <PasswordStrength password={password} />
+
           <div className="space-y-1.5">
             <Label htmlFor="confirmPassword">Confirm new password</Label>
-            <Input
+            <PasswordInput
               id="confirmPassword"
-              type="password"
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter your new password"
               required
             />
+            {confirmPassword && password !== confirmPassword && (
+              <p className="text-xs text-[var(--danger)]">Passwords do not match.</p>
+            )}
           </div>
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -106,9 +113,9 @@ function ResetPasswordForm() {
               "Update Password"
             )}
           </Button>
-          <p className="text-center text-xs text-slate-400">
+          <p className="text-center text-xs text-[var(--ink-secondary)]">
             Need a fresh link?{" "}
-            <Link href="/forgot-password" className="text-sky-400 hover:underline">
+            <Link href="/forgot-password" className="text-[var(--accent)] hover:underline font-medium">
               Request reset email
             </Link>
           </p>

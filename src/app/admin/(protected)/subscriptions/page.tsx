@@ -50,8 +50,8 @@ export default function AdminSubscriptionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Subscription Management</h1>
-        <p className="text-sm text-slate-400 mt-1">Audit and manage tenant plan assignments.</p>
+        <h1 className="text-2xl font-bold text-[var(--ink)]">Subscription Management</h1>
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">Audit and manage tenant plan assignments.</p>
       </div>
 
       {error && (
@@ -64,7 +64,7 @@ export default function AdminSubscriptionsPage() {
       <Card>
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 text-slate-400">
+            <thead className="border-b border-[var(--line)] text-[var(--ink-secondary)]">
               <tr>
                 <th className="py-3 px-4">User</th>
                 <th className="py-3 px-3">Provider</th>
@@ -72,14 +72,14 @@ export default function AdminSubscriptionsPage() {
                 <th className="py-3 px-4">Plan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-[var(--line)]">
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className="py-3 px-4">
-                    <p className="font-medium text-white">{r.profiles?.full_name || "—"}</p>
-                    <p className="text-slate-400">{r.profiles?.email || r.user_id}</p>
+                    <p className="font-medium text-[var(--ink)]">{r.profiles?.full_name || "—"}</p>
+                    <p className="text-[var(--ink-secondary)]">{r.profiles?.email || r.user_id}</p>
                   </td>
-                  <td className="py-3 px-3 capitalize text-slate-300">{r.provider}</td>
+                  <td className="py-3 px-3 capitalize text-[var(--ink-secondary)]">{r.provider}</td>
                   <td className="py-3 px-3">
                     <Badge variant={r.status === "active" ? "success" : "warning"}>{r.status}</Badge>
                   </td>
@@ -87,7 +87,7 @@ export default function AdminSubscriptionsPage() {
                     <select
                       value={r.plan}
                       onChange={(e) => updatePlan(r.user_id, e.target.value as PlanTier)}
-                      className="h-8 rounded-lg border border-slate-700 bg-[#070e1f] px-2.5 text-xs text-slate-100"
+                      className="h-8 rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)]"
                     >
                       <option value="free">Free</option>
                       <option value="starter">Starter</option>

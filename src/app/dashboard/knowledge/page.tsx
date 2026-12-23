@@ -223,10 +223,10 @@ export default function KnowledgeBasePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
           Knowledge Base Management
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[var(--ink-secondary)] mt-1">
           Upload documents (PDF, DOCX, TXT, CSV, JSON), organize FAQs and catalogues in folders, and inspect pgvector indexing status honestly.
         </p>
       </div>
@@ -249,7 +249,7 @@ export default function KnowledgeBasePage() {
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <FileUp className="h-4 w-4 text-sky-400" /> Upload Document
+              <FileUp className="h-4 w-4 text-[var(--accent)]" /> Upload Document
             </CardTitle>
             <CardDescription>
               Supports TXT, MD, CSV, JSON, DOCX, and searchable PDF (max 10 MB). Scanned or encrypted PDFs report an explicit error.
@@ -267,7 +267,7 @@ export default function KnowledgeBasePage() {
                   <select
                     value={sourceTwinId}
                     onChange={(e) => setSourceTwinId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+                    className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
                   >
                     <option value="">All Twins (Owner Scope)</option>
                     {twins.map((t) => (
@@ -294,7 +294,7 @@ export default function KnowledgeBasePage() {
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <FolderPlus className="h-4 w-4 text-emerald-400" /> Add FAQ, Catalogue or Business Info
+              <FolderPlus className="h-4 w-4 text-[var(--teal-ink)]" /> Add FAQ, Catalogue or Business Info
             </CardTitle>
             <CardDescription>Enter structured business knowledge directly without uploading a file.</CardDescription>
           </CardHeader>
@@ -310,7 +310,7 @@ export default function KnowledgeBasePage() {
                 <select
                   value={manualType}
                   onChange={(e) => setManualType(e.target.value as typeof manualType)}
-                  className="h-10 rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-xs text-slate-100"
+                  className="h-10 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)]"
                 >
                   <option value="faq">FAQs</option>
                   <option value="catalogue">Product Catalogue</option>
@@ -343,11 +343,11 @@ export default function KnowledgeBasePage() {
             {sources.map((src) => (
               <div
                 key={src.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3.5"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-3.5"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-white truncate">{src.title}</p>
+                    <p className="text-sm font-semibold text-[var(--ink)] truncate">{src.title}</p>
                     <Badge variant="outline" className="text-[10px] uppercase">{src.source_type}</Badge>
                     <Badge variant="secondary" className="text-[10px]">{src.folder}</Badge>
                     <Badge
@@ -362,11 +362,11 @@ export default function KnowledgeBasePage() {
                       {src.status}
                     </Badge>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--ink-secondary)]">
                     {src.chunk_count} chunk(s) · Last sync {formatRelativeDate(src.last_synced_at)}
                   </p>
                   {src.error_message && (
-                    <p className="text-xs text-amber-300">{src.error_message}</p>
+                    <p className="text-xs text-[var(--warning)]">{src.error_message}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -379,7 +379,7 @@ export default function KnowledgeBasePage() {
                     <RefreshCw className="h-3.5 w-3.5" /> Reprocess
                   </Button>
                   <Button size="icon" variant="ghost" onClick={() => deleteSource(src.id)}>
-                    <Trash2 className="h-4 w-4 text-red-400" />
+                    <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                   </Button>
                 </div>
               </div>
@@ -389,10 +389,10 @@ export default function KnowledgeBasePage() {
       )}
 
       {/* Grounded RAG Tester */}
-      <Card className="glass-card border-blue-500/30">
+      <Card className="glass-card border-[var(--accent)]/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4 text-sky-400" />
+            <Sparkles className="h-4 w-4 text-[var(--accent)]" />
             Test Grounded Website Answer (English &amp; Hindi)
           </CardTitle>
           <CardDescription>
@@ -407,7 +407,7 @@ export default function KnowledgeBasePage() {
                 setWebsiteId(e.target.value);
                 fetchChunks(e.target.value, search).catch(() => {});
               }}
-              className="md:col-span-3 h-10 rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
+              className="md:col-span-3 h-10 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
             >
               {websites.length === 0 ? (
                 <option value="">No websites yet</option>
@@ -435,27 +435,27 @@ export default function KnowledgeBasePage() {
           </form>
 
           {ragResult && (
-            <div className="rounded-xl border border-slate-800 bg-[#060c1b] p-4 space-y-3">
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-subtle)] p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <Badge variant={ragResult.isUnanswered ? "warning" : "success"}>
                   {ragResult.isUnanswered ? "Unanswered (Insufficient Context)" : "Grounded Answer"}
                 </Badge>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-[var(--ink-muted)]">
                   {ragResult.retrievedCount} chunk(s) retrieved
                 </span>
               </div>
-              <p className="text-sm text-slate-100 whitespace-pre-wrap leading-relaxed">
+              <p className="text-sm text-[var(--ink)] whitespace-pre-wrap leading-relaxed">
                 {ragResult.answer}
               </p>
               {ragResult.sources.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--line)]">
                   {ragResult.sources.map((s) => (
                     <a
                       key={s.url}
                       href={s.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md bg-blue-500/15 border border-blue-500/30 px-2 py-0.5 text-xs text-sky-300 hover:underline"
+                      className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] border border-[var(--accent)]/30 px-2 py-0.5 text-xs text-[var(--accent-ink)] hover:underline"
                     >
                       {s.title}
                       <ExternalLink className="h-3 w-3" />
@@ -471,7 +471,7 @@ export default function KnowledgeBasePage() {
       {/* Search Chunks */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--ink-muted)]" />
           <Input
             className="pl-10"
             value={search}
@@ -488,26 +488,26 @@ export default function KnowledgeBasePage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-400">Loading knowledge chunks…</p>
+        <p className="text-sm text-[var(--ink-secondary)]">Loading knowledge chunks…</p>
       ) : chunks.length === 0 ? (
-        <Card className="border-dashed border-slate-700">
+        <Card className="border-dashed border-[var(--line-strong)]">
           <CardContent className="py-12 text-center space-y-2">
-            <BookOpen className="h-8 w-8 mx-auto text-slate-500" />
-            <p className="text-sm font-medium text-white">No knowledge chunks found</p>
-            <p className="text-xs text-slate-400">Upload a document, add FAQs, or scan a website to populate your AI knowledge base.</p>
+            <BookOpen className="h-8 w-8 mx-auto text-[var(--ink-muted)]" />
+            <p className="text-sm font-medium text-[var(--ink)]">No knowledge chunks found</p>
+            <p className="text-xs text-[var(--ink-secondary)]">Upload a document, add FAQs, or scan a website to populate your AI knowledge base.</p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-3">
           {chunks.map((chunk) => (
-            <Card key={chunk.id} className="bg-[#0b1326]/85">
+            <Card key={chunk.id} className="bg-[var(--surface)]">
               <CardContent className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-white">
+                    <p className="truncate text-sm font-semibold text-[var(--ink)]">
                       {chunk.source_title || chunk.source_url}
                     </p>
-                    <p className="truncate text-xs text-sky-400">{chunk.source_url}</p>
+                    <p className="truncate text-xs text-[var(--accent)]">{chunk.source_url}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Badge variant={chunk.metadata?.embedded ? "success" : "warning"}>
@@ -520,11 +520,11 @@ export default function KnowledgeBasePage() {
                       onClick={() => handleDeleteChunk(chunk.id)}
                       aria-label="Delete chunk"
                     >
-                      <Trash2 className="h-4 w-4 text-red-400" />
+                      <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                     </Button>
                   </div>
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap line-clamp-4">
+                <p className="text-xs text-[var(--ink-secondary)] leading-relaxed whitespace-pre-wrap line-clamp-4">
                   {chunk.content}
                 </p>
               </CardContent>

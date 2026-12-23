@@ -32,7 +32,7 @@ function OnboardingForm() {
         }
       })
       .catch(() => {});
-    // Only prefill once on mount; never overwrite fields as the user types
+    // Only prefill once on mount; never overwrite user input
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -71,9 +71,9 @@ function OnboardingForm() {
   return (
     <AuthShell
       title="Welcome to TwinMind AI"
-      subtitle="Tell us a bit about your business so we can personalize your workspace. Optional fields can be skipped."
+      subtitle="Tell us a bit about your business so we can personalize your workspace."
     >
-      <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 px-3 py-1 text-xs text-sky-300">
+      <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--teal-soft)] border border-[var(--teal)]/25 px-3 py-1 text-xs font-medium text-[var(--teal-ink)]">
         <Sparkles className="h-3.5 w-3.5" />
         Quick setup — under 30 seconds
       </div>
@@ -93,43 +93,37 @@ function OnboardingForm() {
         className="space-y-4"
       >
         <div className="space-y-1.5">
-          <Label htmlFor="fullName">What is your name?</Label>
+          <Label htmlFor="fullName">Your name</Label>
           <Input
             id="fullName"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder="Your full name"
+            placeholder="Alex Sharma"
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="businessName">
-            What is your business name? <span className="text-slate-500">(optional)</span>
-          </Label>
+          <Label htmlFor="businessName">Business name (optional)</Label>
           <Input
             id="businessName"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            placeholder="Acme Retail Pvt. Ltd."
+            placeholder="Acme Digital"
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="businessType">
-            What type of business do you operate? <span className="text-slate-500">(optional)</span>
-          </Label>
+          <Label htmlFor="businessType">Industry (optional)</Label>
           <Input
             id="businessType"
             value={businessType}
             onChange={(e) => setBusinessType(e.target.value)}
-            placeholder="E-commerce, SaaS, Healthcare, Agency, Education..."
+            placeholder="SaaS, E-commerce, Agency, Healthcare..."
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="websiteUrl">
-            What is your website URL? <span className="text-slate-500">(optional)</span>
-          </Label>
+          <Label htmlFor="websiteUrl">Website URL (optional)</Label>
           <Input
             id="websiteUrl"
             value={websiteUrl}
@@ -138,28 +132,25 @@ function OnboardingForm() {
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-          <Button
-            type="button"
-            variant="ghost"
-            className="sm:w-auto"
-            onClick={() => saveAndContinue(true)}
-            disabled={loading}
-          >
-            Skip for now
-          </Button>
-          <Button type="submit" className="flex-1" disabled={loading}>
+        <div className="flex flex-col gap-2 pt-2">
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
             {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Saving…
-              </>
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <>
-                Go to Dashboard
+                Continue to Dashboard
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={loading}
+            onClick={() => saveAndContinue(true)}
+          >
+            Skip for now
           </Button>
         </div>
       </form>

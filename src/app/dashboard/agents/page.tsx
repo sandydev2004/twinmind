@@ -90,10 +90,10 @@ export default function AiAgentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight">
             Multi-Agent AI Workforce
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[var(--ink-secondary)] mt-1">
             7 specialized enterprise agents with least-privilege permissions and human approval gates before sensitive actions.
           </p>
         </div>
@@ -118,16 +118,16 @@ export default function AiAgentsPage() {
       )}
 
       {loading ? (
-        <p className="text-sm text-slate-400">Loading specialized agents…</p>
+        <p className="text-sm text-[var(--ink-secondary)]">Loading specialized agents…</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {blueprints.map((bp) => {
             const active = activeByType.get(bp.type);
             return (
-              <Card key={bp.type} className={active ? "glass-card border-blue-500/40" : "bg-[#0b1326]/80"}>
+              <Card key={bp.type} className={active ? "glass-card border-[var(--accent)]/30" : "bg-[var(--surface)]"}>
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2">
-                    <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800/80 ${bp.accent}`}>
+                    <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-subtle)] ${bp.accent}`}>
                       <Bot className="h-5 w-5" />
                     </span>
                     <Badge variant={active?.is_enabled ? "success" : "secondary"}>
@@ -138,9 +138,9 @@ export default function AiAgentsPage() {
                   <CardDescription>{bp.tagline}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <p className="text-xs text-slate-300 leading-relaxed">{bp.description}</p>
+                  <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">{bp.description}</p>
 
-                  <ul className="space-y-1 text-xs text-slate-400">
+                  <ul className="space-y-1 text-xs text-[var(--ink-secondary)]">
                     {bp.capabilities.map((cap) => (
                       <li key={cap} className="flex items-center gap-1.5">
                         <span className="h-1.5 w-1.5 rounded-full bg-sky-400 shrink-0" />
@@ -149,7 +149,7 @@ export default function AiAgentsPage() {
                     ))}
                   </ul>
 
-                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800">
+                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--line)]">
                     {bp.defaultPermissions.map((perm) => (
                       <Badge key={perm} variant="outline" className="text-[10px]">
                         {perm}
@@ -180,7 +180,7 @@ export default function AiAgentsPage() {
                           onClick={() => deleteAgent(active.id)}
                           aria-label="Remove agent"
                         >
-                          <Trash2 className="h-4 w-4 text-red-400" />
+                          <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                         </Button>
                       </>
                     ) : (
