@@ -6,6 +6,7 @@ import { executeWorkflowSchema } from "@/lib/validation/schemas";
 import { executeWorkflowSteps } from "@/lib/workflows/engine";
 import { getAiProvider } from "@/lib/ai/provider";
 import { isGeminiConfigured } from "@/lib/env";
+import { isValidUuid } from "@/lib/utils";
 import { mapWorkflowExecution } from "@/lib/db/mappers";
 import type { WorkflowStep } from "@/lib/types/database";
 
@@ -16,6 +17,9 @@ export async function POST(
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid workflow ID." }, { status: 400 });
+  }
 
   const body = await request.json().catch(() => ({}));
   const parsed = executeWorkflowSchema.safeParse(body);

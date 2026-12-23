@@ -4,6 +4,7 @@ import { websites } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { runFullWebsiteScan } from "@/lib/scanner/crawler";
+import { isValidUuid } from "@/lib/utils";
 import { mapWebsite } from "@/lib/db/mappers";
 
 export const maxDuration = 60;
@@ -24,6 +25,9 @@ export async function POST(
   }
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid website ID." }, { status: 400 });
+  }
   const [website] = await auth.ctx.db
     .select()
     .from(websites)

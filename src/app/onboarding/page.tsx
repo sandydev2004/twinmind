@@ -20,6 +20,7 @@ function OnboardingForm() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const presetUrl = searchParams.get("url") || "";
     fetch("/api/onboarding")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -27,11 +28,13 @@ function OnboardingForm() {
           if (data.profile.full_name) setFullName(data.profile.full_name);
           if (data.profile.business_name) setBusinessName(data.profile.business_name);
           if (data.profile.business_type) setBusinessType(data.profile.business_type);
-          if (!websiteUrl && data.profile.website_url) setWebsiteUrl(data.profile.website_url);
+          if (!presetUrl && data.profile.website_url) setWebsiteUrl(data.profile.website_url);
         }
       })
       .catch(() => {});
-  }, [websiteUrl]);
+    // Only prefill once on mount; never overwrite fields as the user types
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function saveAndContinue(skipOptional = false) {
     setError("");

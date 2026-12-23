@@ -393,7 +393,7 @@ function PlaygroundInner() {
               placeholder="Search chats..."
             />
           </div>
-          <div className="flex-1 overflow-y-auto space-y-1 max-h-[55vh]">
+          <div className="flex-1 overflow-y-auto space-y-1 max-h-36 lg:max-h-[55vh]">
             {filteredConversations.length === 0 ? (
               <p className="text-xs text-slate-500 text-center py-6">No saved sessions yet.</p>
             ) : (

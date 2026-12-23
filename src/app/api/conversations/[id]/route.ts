@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, asc, eq } from "drizzle-orm";
 import { conversations, messages } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
+import { isValidUuid } from "@/lib/utils";
 import { mapConversation, mapMessage } from "@/lib/db/mappers";
 
 export async function GET(
@@ -12,6 +13,9 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid conversation ID." }, { status: 400 });
+  }
   const [conversation] = await auth.ctx.db
     .select()
     .from(conversations)
@@ -42,6 +46,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid conversation ID." }, { status: 400 });
+  }
   await auth.ctx.db
     .delete(conversations)
     .where(and(eq(conversations.id, id), eq(conversations.ownerId, auth.ctx.userId)));

@@ -44,8 +44,8 @@ export function isGeminiConfigured(): boolean {
 
 export function getGeminiModels(): { chatModel: string; embeddingModel: string } {
   return {
-    chatModel: process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash",
-    embeddingModel: process.env.GEMINI_EMBEDDING_MODEL || "text-embedding-004",
+    chatModel: process.env.GEMINI_CHAT_MODEL || "gemini-3.1-flash-lite",
+    embeddingModel: process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001",
   };
 }
 

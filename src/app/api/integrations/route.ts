@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { integrations } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
+import { isValidUuid } from "@/lib/utils";
 import { mapIntegration } from "@/lib/db/mappers";
 
 const createIntegrationSchema = z.object({
@@ -59,8 +60,8 @@ export async function DELETE(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  if (!id) {
-    return NextResponse.json({ error: "Integration ID required." }, { status: 400 });
+  if (!id || !isValidUuid(id)) {
+    return NextResponse.json({ error: "Valid integration ID required." }, { status: 400 });
   }
 
   await auth.ctx.db

@@ -4,6 +4,7 @@ import { knowledgeChunks, subscriptions, websitePages, websites } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { updateWebsiteSchema } from "@/lib/validation/schemas";
 import { canUseAutoRescan } from "@/lib/billing/plans";
+import { isValidUuid } from "@/lib/utils";
 import { mapWebsite, mapWebsitePage } from "@/lib/db/mappers";
 import type { PlanTier } from "@/lib/types/database";
 
@@ -15,6 +16,9 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid website ID." }, { status: 400 });
+  }
   const [website] = await auth.ctx.db
     .select()
     .from(websites)
@@ -53,6 +57,9 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid website ID." }, { status: 400 });
+  }
   const body = await request.json().catch(() => null);
   const parsed = updateWebsiteSchema.safeParse(body);
   if (!parsed.success) {
@@ -116,6 +123,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid website ID." }, { status: 400 });
+  }
   await auth.ctx.db
     .delete(websites)
     .where(and(eq(websites.id, id), eq(websites.ownerId, auth.ctx.userId)));

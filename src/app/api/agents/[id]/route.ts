@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { aiAgents } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { aiAgentSchema } from "@/lib/validation/schemas";
+import { isValidUuid } from "@/lib/utils";
 import { mapAiAgent } from "@/lib/db/mappers";
 
 export async function PATCH(
@@ -12,6 +13,9 @@ export async function PATCH(
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid AI agent ID." }, { status: 400 });
+  }
 
   const body = await request.json().catch(() => null);
   const parsed = aiAgentSchema.partial().safeParse(body);
@@ -53,6 +57,9 @@ export async function DELETE(
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid AI agent ID." }, { status: 400 });
+  }
 
   await auth.ctx.db
     .delete(aiAgents)

@@ -217,7 +217,10 @@ export async function POST(request: Request) {
             systemInstruction,
             messages: [...history, { role: "user", content: parsed.data.message }],
             temperature: twin?.temperature ?? 0.3,
-            model: twin?.ai_model,
+            model:
+              twin?.ai_model && twin.ai_model !== "gemini-2.5-flash"
+                ? twin.ai_model
+                : undefined,
           },
           (delta) => {
             sendEvent("token", { delta });

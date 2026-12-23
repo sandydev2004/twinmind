@@ -170,7 +170,7 @@ export const digitalTwinSchema = z.object({
     .trim()
     .max(2000)
     .default("Answer strictly from connected business knowledge."),
-  ai_model: z.string().trim().max(80).default("gemini-2.5-flash"),
+  ai_model: z.string().trim().max(80).default("gemini-3.1-flash-lite"),
   temperature: z.number().min(0).max(1).default(0.3),
   website_ids: z.array(z.string().uuid()).max(20).default([]),
   is_active: z.boolean().default(true),

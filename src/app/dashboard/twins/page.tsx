@@ -30,7 +30,7 @@ export default function DigitalTwinsPage() {
   const [boundaries, setBoundaries] = useState(
     "Answer strictly from verified business knowledge. Do not invent prices or legal claims."
   );
-  const [aiModel, setAiModel] = useState("gemini-2.5-flash");
+  const [aiModel, setAiModel] = useState("gemini-3.1-flash-lite");
   const [selectedWebsiteIds, setSelectedWebsiteIds] = useState<string[]>([]);
 
   async function loadAll() {
@@ -163,7 +163,8 @@ export default function DigitalTwinsPage() {
                   onChange={(e) => setAiModel(e.target.value)}
                   className="h-10 w-full rounded-xl border border-slate-700 bg-[#070e1f] px-3 text-sm text-slate-100"
                 >
-                  <option value="gemini-2.5-flash">gemini-2.5-flash (Balanced / Fast)</option>
+                  <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Recommended / Fast)</option>
+                  <option value="gemini-3.5-flash">gemini-3.5-flash (Balanced)</option>
                   <option value="gemini-2.5-pro">gemini-2.5-pro (Complex Reasoning)</option>
                 </select>
               </div>

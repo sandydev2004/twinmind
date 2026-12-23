@@ -77,6 +77,12 @@ export function safeExternalHref(url: string | null | undefined): string | null 
   }
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidUuid(value: string | null | undefined): boolean {
+  return Boolean(value && UUID_RE.test(value.trim()));
+}
+
 export function getUserFriendlyErrorMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
   if (err instanceof Error && err.message) {
     // Strip internal stack/SQL details if they accidentally appear

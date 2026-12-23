@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { leads } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { updateLeadSchema } from "@/lib/validation/schemas";
+import { isValidUuid } from "@/lib/utils";
 import { mapLead } from "@/lib/db/mappers";
 
 export async function PATCH(
@@ -13,6 +14,9 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid lead ID." }, { status: 400 });
+  }
   const body = await request.json().catch(() => null);
   const parsed = updateLeadSchema.safeParse(body);
   if (!parsed.success) {
@@ -46,6 +50,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid lead ID." }, { status: 400 });
+  }
   await auth.ctx.db
     .delete(leads)
     .where(and(eq(leads.id, id), eq(leads.ownerId, auth.ctx.userId)));

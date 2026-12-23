@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { messages } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { messageFeedbackSchema } from "@/lib/validation/schemas";
+import { isValidUuid } from "@/lib/utils";
 
 export async function POST(
   request: Request,
@@ -11,6 +12,9 @@ export async function POST(
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid message ID." }, { status: 400 });
+  }
 
   const body = await request.json().catch(() => null);
   const parsed = messageFeedbackSchema.safeParse(body);

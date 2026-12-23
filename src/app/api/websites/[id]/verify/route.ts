@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/security/auth-guard";
 import { verifyWebsiteSchema } from "@/lib/validation/schemas";
 import { verifyWebsiteOwnership } from "@/lib/scanner/verifier";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { isValidUuid } from "@/lib/utils";
 import { mapWebsite } from "@/lib/db/mappers";
 
 export async function POST(
@@ -23,6 +24,9 @@ export async function POST(
   }
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid website ID." }, { status: 400 });
+  }
   const body = await request.json().catch(() => null);
   const parsed = verifyWebsiteSchema.safeParse(body);
   if (!parsed.success) {

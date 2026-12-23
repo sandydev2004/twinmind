@@ -4,6 +4,7 @@ import { chatbots, subscriptions } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { chatbotSchema } from "@/lib/validation/schemas";
 import { canUseCustomBranding } from "@/lib/billing/plans";
+import { isValidUuid } from "@/lib/utils";
 import { mapChatbot } from "@/lib/db/mappers";
 import type { PlanTier } from "@/lib/types/database";
 
@@ -15,6 +16,9 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid chatbot ID." }, { status: 400 });
+  }
   const [bot] = await auth.ctx.db
     .select()
     .from(chatbots)
@@ -35,6 +39,9 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid chatbot ID." }, { status: 400 });
+  }
   const body = await request.json().catch(() => null);
   const parsed = chatbotSchema.partial().safeParse(body);
   if (!parsed.success) {
@@ -95,6 +102,9 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid chatbot ID." }, { status: 400 });
+  }
   await auth.ctx.db
     .delete(chatbots)
     .where(and(eq(chatbots.id, id), eq(chatbots.ownerId, auth.ctx.userId)));

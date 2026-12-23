@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { workflows } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
 import { workflowSchema } from "@/lib/validation/schemas";
+import { isValidUuid } from "@/lib/utils";
 import { mapWorkflow } from "@/lib/db/mappers";
 
 export async function PATCH(
@@ -12,6 +13,9 @@ export async function PATCH(
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid workflow ID." }, { status: 400 });
+  }
 
   const body = await request.json().catch(() => null);
   const parsed = workflowSchema.partial().safeParse(body);
@@ -51,6 +55,9 @@ export async function DELETE(
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid workflow ID." }, { status: 400 });
+  }
 
   await auth.ctx.db
     .delete(workflows)

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { knowledgeChunks } from "@/db";
 import { requireUser } from "@/lib/security/auth-guard";
+import { isValidUuid } from "@/lib/utils";
 import { mapKnowledgeChunk } from "@/lib/db/mappers";
 
 export async function GET(request: NextRequest) {
@@ -13,6 +14,9 @@ export async function GET(request: NextRequest) {
   const q = searchParams.get("q")?.trim() || "";
 
   const filters = [eq(knowledgeChunks.ownerId, auth.ctx.userId)];
+  if (websiteId && !isValidUuid(websiteId)) {
+    return NextResponse.json({ error: "Invalid website ID." }, { status: 400 });
+  }
   if (websiteId) filters.push(eq(knowledgeChunks.websiteId, websiteId));
   if (q) {
     const safeQ = q.replace(/[%_]/g, "").trim();
@@ -56,8 +60,8 @@ export async function DELETE(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  if (!id) {
-    return NextResponse.json({ error: "Chunk ID is required." }, { status: 400 });
+  if (!id || !isValidUuid(id)) {
+    return NextResponse.json({ error: "Valid chunk ID is required." }, { status: 400 });
   }
 
   await auth.ctx.db

@@ -55,22 +55,46 @@ if (checks.DATABASE_URL !== "CONFIGURED") {
 try {
   const sql = neon(process.env.DATABASE_URL);
   const [ping] = await sql`SELECT 1 AS ok, current_database() AS db_name`;
-  const [ext] = await sql`
-    SELECT EXISTS (
-      SELECT 1 FROM pg_extension WHERE extname = 'vector'
-    ) AS has_pgvector
+  const exts = await sql`
+    SELECT extname, extversion
+    FROM pg_extension
+    WHERE extname IN ('pgcrypto', 'vector')
+    ORDER BY extname
   `;
-  const [tables] = await sql`
-    SELECT count(*)::int AS table_count
+  const tables = await sql`
+    SELECT table_name
     FROM information_schema.tables
     WHERE table_schema = 'public'
+    ORDER BY table_name
+  `;
+  const [fks] = await sql`
+    SELECT count(*)::int AS fk_count
+    FROM information_schema.table_constraints
+    WHERE constraint_schema = 'public' AND constraint_type = 'FOREIGN KEY'
+  `;
+  const [idxs] = await sql`
+    SELECT count(*)::int AS idx_count
+    FROM pg_indexes
+    WHERE schemaname = 'public'
+  `;
+  const hnsw = await sql`
+    SELECT indexname, indexdef
+    FROM pg_indexes
+    WHERE schemaname = 'public' AND indexdef ILIKE '%hnsw%'
   `;
 
   console.log("\n=== Live Neon PostgreSQL Check ===");
   console.log(`  Connection: OK (SELECT 1 -> ${ping?.ok})`);
   console.log(`  Database name: ${ping?.db_name}`);
-  console.log(`  pgvector extension: ${ext?.has_pgvector ? "ENABLED" : "NOT ENABLED"}`);
-  console.log(`  Public tables present: ${tables?.table_count ?? 0}`);
+  console.log(
+    `  Extensions: ${exts.length > 0 ? exts.map((e) => `${e.extname}@${e.extversion}`).join(", ") : "NONE"}`
+  );
+  console.log(`  Public tables (${tables.length}): ${tables.map((t) => t.table_name).join(", ")}`);
+  console.log(`  Foreign keys: ${fks?.fk_count ?? 0}`);
+  console.log(`  Total indexes: ${idxs?.idx_count ?? 0}`);
+  console.log(
+    `  HNSW vector index: ${hnsw.length > 0 ? hnsw.map((h) => h.indexname).join(", ") : "MISSING"}`
+  );
   process.exit(0);
 } catch (err) {
   const safeMsg = String(err instanceof Error ? err.message : err).replace(

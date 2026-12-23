@@ -177,7 +177,7 @@ export const digitalTwins = pgTable(
       .notNull()
       .default("Answer strictly from connected business knowledge."),
     aiProvider: text("ai_provider").notNull().default("gemini"),
-    aiModel: text("ai_model").notNull().default("gemini-2.5-flash"),
+    aiModel: text("ai_model").notNull().default("gemini-3.1-flash-lite"),
     temperature: real("temperature").notNull().default(0.3),
     websiteIds: text("website_ids").array().notNull().default([]),
     isActive: boolean("is_active").notNull().default(true),
