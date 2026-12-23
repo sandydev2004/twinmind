@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: #050a18;
+  --color-foreground: #f1f5f9;
+  --color-card: #0b1326;
+  --color-card-foreground: #f8fafc;
+  --color-muted: #111c36;
+  --color-muted-foreground: #94a3b8;
+  --color-border: #1e2d4d;
+  --color-primary: #2563eb;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #38bdf8;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #050a18;
+    color: #f1f5f9;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    border-color: rgba(30, 45, 77, 0.85);
+  }
+}
+
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.glass-card {
+  background: linear-gradient(180deg, rgba(15, 25, 48, 0.82) 0%, rgba(9, 16, 33, 0.9) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.12);
+  box-shadow: 0 20px 50px -24px rgba(2, 6, 23, 0.85);
+}
+
+.glow-blue {
+  box-shadow: 0 0 60px -12px rgba(37, 99, 235, 0.45);
+}
+
+html.light {
+  color-scheme: light;
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+html.light img,
+html.light svg,
+html.light video {
+  filter: invert(1) hue-rotate(180deg);
+}
